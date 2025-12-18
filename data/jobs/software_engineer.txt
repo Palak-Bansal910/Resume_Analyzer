@@ -1,0 +1,10 @@
+#,Role Archetype,Primary Focus,Key Responsibilities
+17,Frontend Engineer,User Interface,"Building interactive UIs with React/Vue, ensuring accessibility (WCAG)."
+18,Backend Engineer,System Logic,"Designing REST/GraphQL APIs, managing databases, and server-side logic."
+19,Full-Stack Engineer,End-to-End,Handling everything from the database schema to the CSS styling.
+20,DevOps Engineer,Reliability/Cloud,"Managing AWS/Azure infra, Kubernetes clusters, and ""Infrastructure as Code."""
+21,Embedded SWE,Hardware Interface,Writing C/C++ code for low-level hardware controllers and sensors.
+22,Security Engineer,Vulnerability,"Penetration testing, code auditing, and implementing OAuth/IAM."
+23,Systems Architect,High-level Design,Designing how microservices interact and ensuring global scalability.
+24,Database Engineer,Data Storage,"Optimizing SQL queries, managing migrations, and NoSQL architecture."
+25,QA Automation Eng,Testing,Writing Selenium/Cypress scripts to automate end-to-end testing.

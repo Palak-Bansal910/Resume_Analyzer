@@ -1,0 +1,9 @@
+#,Role Archetype,Primary Focus,Key Responsibilities
+9,Core MLE,Model Deployment,Taking research prototypes and converting them into production-ready APIs.
+10,MLOps Engineer,Infrastructure,Building CI/CD pipelines specifically for ML (automated retraining/monitoring).
+11,Computer Vision Eng,Image/Video Processing,"Implementing CNNs, object detection (YOLO), and image segmentation."
+12,NLP Engineer,Language Tech,"Fine-tuning LLMs (GPT, BERT), sentiment analysis, and chatbot architecture."
+13,Recommendation Eng,Personalization,Building collaborative filtering and ranking systems for e-commerce.
+14,Edge ML Engineer,On-device AI,"Optimizing models for mobile or IoT devices (Quantization, Pruning)."
+15,Research Engineer,SOTA Implementation,Reading recent papers and implementing new architectures in PyTorch/TensorFlow.
+16,Deep Learning Eng,Neural Architectures,Scaling large-scale training runs across multi-node GPU clusters.

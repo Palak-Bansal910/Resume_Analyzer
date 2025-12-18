@@ -1,0 +1,9 @@
+#,Role Archetype,Primary Focus,Key Responsibilities
+1,Junior DS,Exploratory Data Analysis,"Cleaning messy datasets, performing EDA, and building basic regression models."
+2,Senior DS,Strategy & Leadership,"Designing data roadmaps, leading a team of analysts, and presenting to C-suite."
+3,Product DS,User Behavior,"A/B testing features, analyzing churn, and defining product success metrics."
+4,Marketing DS,Customer Attribution,Building LTV (Lifetime Value) models and optimizing ad-spend through MMM.
+5,Financial DS,Risk & Fraud,Identifying anomalies in transaction data and building credit risk scorecards.
+6,Healthcare DS,Clinical Trials,Analyzing patient outcomes and optimizing drug discovery data pipelines.
+7,Quant DS,Algorithmic Trading,Statistical modeling of market trends and high-frequency data analysis.
+8,Experimentation DS,Causal Inference,Specializing in complex experimental design beyond simple A/B tests.
