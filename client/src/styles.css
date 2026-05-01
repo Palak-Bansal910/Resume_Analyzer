@@ -1,0 +1,36 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: light;
+  background: #f6faf8;
+}
+
+.dark {
+  color-scheme: dark;
+  background: #101615;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+}
+
+@layer components {
+  .btn-primary {
+    @apply inline-flex items-center justify-center gap-2 rounded-lg bg-ink px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-black disabled:cursor-not-allowed disabled:opacity-60 dark:bg-mint dark:text-ink dark:hover:bg-emerald-300;
+  }
+
+  .btn-secondary {
+    @apply inline-flex items-center justify-center gap-2 rounded-lg border border-ink/10 bg-white px-4 py-2.5 text-sm font-semibold text-ink transition hover:border-mint hover:text-emerald-700 dark:border-white/10 dark:bg-white/5 dark:text-white dark:hover:border-mint;
+  }
+
+  .input {
+    @apply w-full rounded-lg border border-ink/10 bg-white px-3 py-2.5 text-sm text-ink outline-none transition placeholder:text-ink/40 focus:border-mint focus:ring-4 focus:ring-mint/20 dark:border-white/10 dark:bg-white/5 dark:text-white dark:placeholder:text-white/40;
+  }
+
+  .panel {
+    @apply rounded-lg border border-ink/10 bg-white shadow-soft dark:border-white/10 dark:bg-white/[0.04];
+  }
+}
