@@ -1,46 +1,95 @@
-📌 Overview
+# AI Resume Analyzer SaaS
 
-The AI Resume Analyzer & Job Match System is a Python-based application that uses Natural Language Processing (NLP) to analyze resumes and compare them with job descriptions.
-It provides a match score, identifies missing skills, and helps candidates understand how well their profile aligns with a given role.
+Production-style resume analyzer with JWT auth, a React dashboard, Express API, MongoDB persistence, resume parsing, skill matching, optional OpenAI suggestions, upload history, charts, dark mode, and PDF export.
 
-This project focuses on practical AI application, not just theory.
+## Folder Structure
 
-🎯 Problem Statement
+```text
+Resume_Analyzer/
+├── client/                 # React + Vite + Tailwind app
+│   └── src/
+│       ├── components/
+│       ├── context/
+│       ├── pages/
+│       └── services/
+├── server/                 # Express + MongoDB API
+│   ├── config/
+│   ├── controllers/
+│   ├── middleware/
+│   ├── models/
+│   ├── routes/
+│   ├── services/
+│   ├── uploads/
+│   └── server.js
+├── data/                   # Existing skill data and weights
+├── utils/                  # Legacy Python analyzer utilities
+├── .env.example
+└── package.json
+```
 
-Job applicants often struggle to understand:
+## Features
 
-How well their resume matches a job description
+- Signup and login with bcrypt password hashing and JWT authentication
+- Protected frontend routes and protected backend APIs
+- Resume upload for PDF and DOCX using Multer
+- Resume parsing, skill extraction, keyword gaps, score, and suggestions
+- Optional OpenAI-powered improvements when `OPENAI_API_KEY` is configured
+- MongoDB schemas for users and resume analyses
+- Dashboard with analysis stats and upload history
+- Results page with score visualization, skill gaps, and PDF export
+- Responsive Tailwind UI with dark mode
 
-Which skills they are missing
+## API Endpoints
 
-Why they are getting filtered out
+- `POST /api/auth/signup`
+- `POST /api/auth/login`
+- `GET /api/user/profile`
+- `POST /api/resume/upload`
+- `GET /api/resume/history`
+- `GET /api/resume/:id`
 
-This system bridges that gap by offering data-driven insights using NLP techniques.
+## Environment
 
-🚀 Features
+Copy `.env.example` to `.env` and fill in real values:
 
-Upload resume in PDF format
+```env
+NODE_ENV=development
+PORT=5000
+MONGO_URI=mongodb://127.0.0.1:27017/resume_analyzer
+JWT_SECRET=replace-with-a-long-random-secret
+JWT_EXPIRES_IN=7d
+CLIENT_URL=http://localhost:5173
+OPENAI_API_KEY=
+OPENAI_MODEL=gpt-4o-mini
+MAX_UPLOAD_MB=8
+```
 
-Paste any job description
+For the client, optionally create `client/.env`:
 
-Automatic skill extraction
+```env
+VITE_API_URL=http://localhost:5000/api
+```
 
-Job–resume match score using TF-IDF & cosine similarity
+## Run Locally
 
-Identification of missing skills
+Install dependencies:
 
-Simple and interactive UI using Streamlit
+```bash
+npm install
+npm run install:all
+```
 
-🛠️ Tech Stack
+Start MongoDB locally, then run both apps:
 
-Python
+```bash
+npm run dev
+```
 
-Streamlit (UI)
+Open the app at `http://localhost:5173`. The API runs at `http://localhost:5000`.
 
-spaCy (NLP)
+## Production Notes
 
-scikit-learn (TF-IDF, cosine similarity)
-
-PyPDF2 (PDF text extraction)
-
-Pandas & NumPy
+- Use a strong `JWT_SECRET` and managed MongoDB in production.
+- Store uploaded files in object storage such as S3 instead of local disk for multi-server deployments.
+- Set `CLIENT_URL` to the deployed frontend origin.
+- Keep `OPENAI_API_KEY` server-side only.

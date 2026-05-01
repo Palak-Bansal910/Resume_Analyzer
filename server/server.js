@@ -1,5 +1,6 @@
 const dotenv = require("dotenv");
-dotenv.config({ path: "../.env" });
+const path = require("path");
+dotenv.config({ path: path.join(__dirname, "..", ".env") });
 dotenv.config();
 
 const express = require("express");
@@ -7,7 +8,6 @@ const cors = require("cors");
 const helmet = require("helmet");
 const mongoSanitize = require("express-mongo-sanitize");
 const rateLimit = require("express-rate-limit");
-const path = require("path");
 
 const connectDB = require("./config/db");
 const authRoutes = require("./routes/authRoutes");
