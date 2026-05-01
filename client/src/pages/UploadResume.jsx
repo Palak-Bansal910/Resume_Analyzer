@@ -1,6 +1,7 @@
 import { AlertCircle, FileUp, Loader2, UploadCloud } from "lucide-react";
 import { useCallback, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { getApiErrorMessage } from "../context/AuthContext";
 import api from "../services/api";
 
 export default function UploadResume() {
@@ -44,7 +45,7 @@ export default function UploadResume() {
       });
       navigate(`/results/${data.resume._id}`);
     } catch (err) {
-      setError(err.response?.data?.message || "Unable to analyze resume");
+      setError(getApiErrorMessage(err, "Unable to analyze resume"));
     } finally {
       setLoading(false);
     }

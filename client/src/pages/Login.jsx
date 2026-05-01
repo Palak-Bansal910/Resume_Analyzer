@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import AuthForm from "../components/AuthForm";
-import { useAuth } from "../context/AuthContext";
+import { getApiErrorMessage, useAuth } from "../context/AuthContext";
 
 export default function Login() {
   const { login } = useAuth();
@@ -19,7 +19,7 @@ export default function Login() {
       await login(values);
       navigate(location.state?.from || "/dashboard", { replace: true });
     } catch (err) {
-      setError(err.response?.data?.message || "Unable to log in");
+      setError(getApiErrorMessage(err, "Unable to log in"));
     } finally {
       setLoading(false);
     }

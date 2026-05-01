@@ -24,7 +24,19 @@ connectDB();
 app.use(helmet());
 app.use(
   cors({
-    origin: process.env.CLIENT_URL || "http://localhost:5173",
+    origin: (origin, callback) => {
+      const allowedOrigins = new Set([
+        process.env.CLIENT_URL || "http://localhost:5173",
+        "http://localhost:5173",
+        "http://127.0.0.1:5173"
+      ]);
+
+      if (!origin || allowedOrigins.has(origin)) {
+        return callback(null, true);
+      }
+
+      callback(new Error(`CORS blocked origin: ${origin}`));
+    },
     credentials: true
   })
 );

@@ -5,10 +5,7 @@ const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
   const [token, setToken] = useState(() => localStorage.getItem("token"));
-  const [user, setUser] = useState(() => {
-    const stored = localStorage.getItem("user");
-    return stored ? JSON.parse(stored) : null;
-  });
+  const [user, setUser] = useState(readStoredUser);
 
   const authenticate = async (path, payload) => {
     const { data } = await api.post(path, payload);
@@ -43,4 +40,27 @@ export function AuthProvider({ children }) {
 
 export function useAuth() {
   return useContext(AuthContext);
+}
+
+function readStoredUser() {
+  const stored = localStorage.getItem("user");
+  if (!stored) return null;
+
+  try {
+    return JSON.parse(stored);
+  } catch (_error) {
+    localStorage.removeItem("user");
+    localStorage.removeItem("token");
+    return null;
+  }
+}
+
+export function getApiErrorMessage(error, fallback = "Something went wrong") {
+  const data = error.response?.data;
+
+  if (Array.isArray(data?.errors) && data.errors.length) {
+    return data.errors.map((item) => item.message).join(" ");
+  }
+
+  return data?.message || error.message || fallback;
 }

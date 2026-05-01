@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import AuthForm from "../components/AuthForm";
-import { useAuth } from "../context/AuthContext";
+import { getApiErrorMessage, useAuth } from "../context/AuthContext";
 
 export default function Signup() {
   const { signup } = useAuth();
@@ -18,7 +18,7 @@ export default function Signup() {
       await signup(values);
       navigate("/dashboard", { replace: true });
     } catch (err) {
-      setError(err.response?.data?.message || "Unable to create account");
+      setError(getApiErrorMessage(err, "Unable to create account"));
     } finally {
       setLoading(false);
     }
