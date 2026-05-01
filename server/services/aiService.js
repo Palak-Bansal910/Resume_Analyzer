@@ -1,6 +1,6 @@
 const fs = require("fs");
 const path = require("path");
-const OpenAI = require("openai");
+const { GoogleGenerativeAI } = require("@google/generative-ai");
 const { normalizeText } = require("./documentParserService");
 
 const skillsPath = path.join(__dirname, "..", "..", "data", "skills_dataset.csv");
@@ -19,11 +19,9 @@ const knownSkills = Array.from(
   )
 );
 
-const openai =
-  process.env.OPENAI_API_KEY &&
-  new OpenAI({
-    apiKey: process.env.OPENAI_API_KEY
-  });
+const gemini = process.env.GEMINI_API_KEY
+  ? new GoogleGenerativeAI(process.env.GEMINI_API_KEY)
+  : null;
 
 const analyzeResume = async ({ resumeText, jobDescription }) => {
   const cleanResume = normalizeText(resumeText);
@@ -56,7 +54,7 @@ const analyzeResume = async ({ resumeText, jobDescription }) => {
     resumeSkills
   });
 
-  const aiImprovements = await getOpenAIImprovements({
+  const aiImprovements = await getGeminiImprovements({
     score,
     resumeSkills,
     jobSkills,
@@ -178,46 +176,50 @@ const buildSuggestions = ({ score, missingSkills, keywords, resumeSkills }) => {
   return suggestions.slice(0, 5);
 };
 
-const getOpenAIImprovements = async (payload) => {
-  if (!openai) return [];
+const getGeminiImprovements = async (payload) => {
+  if (!gemini) return [];
 
   try {
-    const completion = await openai.chat.completions.create({
-      model: process.env.OPENAI_MODEL || "gpt-4o-mini",
-      response_format: { type: "json_object" },
-      messages: [
-        {
-          role: "system",
-          content:
-            "You are a concise resume optimization expert. Return JSON only with an improvements array of 3 to 5 specific strings."
-        },
-        {
-          role: "user",
-          content: JSON.stringify({
-            score: payload.score,
-            resumeSkills: payload.resumeSkills,
-            jobSkills: payload.jobSkills,
-            missingSkills: payload.missingSkills,
-            resumeExcerpt: payload.resumeText.slice(0, 5000),
-            jobDescription: payload.jobDescription.slice(0, 5000)
-          })
-        }
-      ],
-      temperature: 0.2
+    const model = gemini.getGenerativeModel({
+      model: process.env.GEMINI_MODEL || "gemini-1.5-flash",
+      generationConfig: {
+        temperature: 0.2,
+        responseMimeType: "application/json"
+      }
     });
 
-    const json = JSON.parse(completion.choices[0].message.content);
+    const result = await model.generateContent(
+      JSON.stringify({
+        instruction:
+          "You are a concise resume optimization expert. Return JSON only with an improvements array of 3 to 5 specific strings.",
+        score: payload.score,
+        resumeSkills: payload.resumeSkills,
+        jobSkills: payload.jobSkills,
+        missingSkills: payload.missingSkills,
+        resumeExcerpt: payload.resumeText.slice(0, 5000),
+        jobDescription: payload.jobDescription.slice(0, 5000)
+      })
+    );
+
+    const text = result.response.text();
+    const json = JSON.parse(stripJsonFence(text));
     return Array.isArray(json.improvements)
       ? json.improvements.filter(Boolean).slice(0, 5)
       : [];
   } catch (error) {
-    console.warn("OpenAI suggestions skipped:", error.message);
+    console.warn("Gemini suggestions skipped:", error.message);
     return [];
   }
 };
 
 const escapeRegExp = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const round = (value) => Math.round(value * 100) / 100;
+const stripJsonFence = (value) =>
+  String(value || "")
+    .trim()
+    .replace(/^```json\s*/i, "")
+    .replace(/^```\s*/i, "")
+    .replace(/\s*```$/i, "");
 
 const STOP_WORDS = new Set([
   "the",

@@ -1,6 +1,6 @@
 # AI Resume Analyzer SaaS
 
-Production-style resume analyzer with JWT auth, a React dashboard, Express API, MongoDB persistence, resume parsing, skill matching, optional OpenAI suggestions, upload history, charts, dark mode, and PDF export.
+Production-style resume analyzer with JWT auth, a React dashboard, Express API, MongoDB persistence, resume parsing, skill matching, optional Gemini suggestions, upload history, charts, dark mode, and PDF export.
 
 ## Folder Structure
 
@@ -33,7 +33,7 @@ Resume_Analyzer/
 - Protected frontend routes and protected backend APIs
 - Resume upload for PDF and DOCX using Multer
 - Resume parsing, skill extraction, keyword gaps, score, and suggestions
-- Optional OpenAI-powered improvements when `OPENAI_API_KEY` is configured
+- Optional Gemini-powered improvements when `GEMINI_API_KEY` is configured
 - MongoDB schemas for users and resume analyses
 - Dashboard with analysis stats and upload history
 - Results page with score visualization, skill gaps, and PDF export
@@ -55,12 +55,12 @@ Copy `.env.example` to `.env` and fill in real values:
 ```env
 NODE_ENV=development
 PORT=5000
-MONGO_URI=mongodb://127.0.0.1:27017/resume_analyzer
+MONGO_URI=mongodb+srv://<username>:<password>@<cluster-url>/resume_analyzer?retryWrites=true&w=majority&appName=<app-name>
 JWT_SECRET=replace-with-a-long-random-secret
 JWT_EXPIRES_IN=7d
 CLIENT_URL=http://localhost:5173
-OPENAI_API_KEY=
-OPENAI_MODEL=gpt-4o-mini
+GEMINI_API_KEY=replace-with-your-gemini-api-key
+GEMINI_MODEL=gemini-1.5-flash
 MAX_UPLOAD_MB=8
 ```
 
@@ -92,4 +92,4 @@ Open the app at `http://localhost:5173`. The API runs at `http://localhost:5000`
 - Use a strong `JWT_SECRET` and managed MongoDB in production.
 - Store uploaded files in object storage such as S3 instead of local disk for multi-server deployments.
 - Set `CLIENT_URL` to the deployed frontend origin.
-- Keep `OPENAI_API_KEY` server-side only.
+- Keep `GEMINI_API_KEY` server-side only.
