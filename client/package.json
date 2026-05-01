@@ -9,7 +9,6 @@
     "preview": "vite preview"
   },
   "dependencies": {
-    "ai-resume-analyzer-saas": "file:..",
     "axios": "^1.7.9",
     "jspdf": "^4.2.1",
     "lucide-react": "^0.469.0",
