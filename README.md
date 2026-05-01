@@ -37,6 +37,9 @@ Resume_Analyzer/
 - MongoDB schemas for users and resume analyses
 - Dashboard with analysis stats and upload history
 - Results page with score visualization, skill gaps, and PDF export
+- Career Intelligence hub with interview simulation, Career DNA, ATS simulation,
+  career prediction, recruiter scan, persona feedback, skill evolution, resume rewriting,
+  graph career map, and contextual AI coach
 - Responsive Tailwind UI with dark mode
 
 ## API Endpoints
@@ -47,6 +50,12 @@ Resume_Analyzer/
 - `POST /api/resume/upload`
 - `GET /api/resume/history`
 - `GET /api/resume/:id`
+- `GET /api/intelligence/:resumeId/overview`
+- `POST /api/intelligence/:resumeId/interview/start`
+- `POST /api/intelligence/:resumeId/interview/answer`
+- `POST /api/intelligence/:resumeId/skill-evolution`
+- `POST /api/intelligence/:resumeId/rewrite-line`
+- `POST /api/intelligence/:resumeId/coach`
 
 ## Environment
 

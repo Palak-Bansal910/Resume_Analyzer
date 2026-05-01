@@ -4,6 +4,7 @@ import { Navigate, RouterProvider, createBrowserRouter } from "react-router-dom"
 import App from "./App.jsx";
 import ErrorBoundary from "./components/ErrorBoundary.jsx";
 import { AuthProvider } from "./context/AuthContext.jsx";
+import CareerIntelligence from "./pages/CareerIntelligence.jsx";
 import Dashboard from "./pages/Dashboard.jsx";
 import Login from "./pages/Login.jsx";
 import Results from "./pages/Results.jsx";
@@ -21,7 +22,8 @@ const router = createBrowserRouter([
       { path: "signup", element: <Signup /> },
       { path: "dashboard", element: <Dashboard /> },
       { path: "upload", element: <UploadResume /> },
-      { path: "results/:id", element: <Results /> }
+      { path: "results/:id", element: <Results /> },
+      { path: "intelligence/:id", element: <CareerIntelligence /> }
     ]
   }
 ]);

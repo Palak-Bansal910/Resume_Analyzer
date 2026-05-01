@@ -1,7 +1,7 @@
-import { Download, Loader2 } from "lucide-react";
+import { BrainCircuit, Download, Loader2 } from "lucide-react";
 import jsPDF from "jspdf";
 import { useEffect, useState } from "react";
-import { useParams } from "react-router-dom";
+import { Link, useParams } from "react-router-dom";
 import {
   Bar,
   BarChart,
@@ -88,6 +88,10 @@ export default function Results() {
           <Download size={18} />
           PDF
         </button>
+        <Link className="btn-primary self-start" to={`/intelligence/${resume._id}`}>
+          <BrainCircuit size={18} />
+          Career AI
+        </Link>
       </section>
 
       <section className="grid gap-6 lg:grid-cols-2">

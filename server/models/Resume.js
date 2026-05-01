@@ -41,7 +41,16 @@ const resumeSchema = new mongoose.Schema(
       min: 0,
       max: 100
     },
-    suggestions: [String]
+    suggestions: [String],
+    intelligence: {
+      careerDna: mongoose.Schema.Types.Mixed,
+      careerPrediction: mongoose.Schema.Types.Mixed,
+      atsSimulation: mongoose.Schema.Types.Mixed,
+      personaAnalysis: mongoose.Schema.Types.Mixed,
+      recruiterScan: mongoose.Schema.Types.Mixed,
+      careerMap: mongoose.Schema.Types.Mixed,
+      updatedAt: Date
+    }
   },
   { timestamps: true }
 );

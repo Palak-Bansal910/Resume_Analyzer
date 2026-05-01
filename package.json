@@ -4,6 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "concurrently \"npm run dev --prefix server\" \"npm run dev --prefix client\"",
+    "stop:dev": "powershell -NoProfile -ExecutionPolicy Bypass -Command \"$ports=5000,5173; foreach($port in $ports){ Get-NetTCPConnection -LocalPort $port -State Listen -ErrorAction SilentlyContinue | ForEach-Object { Stop-Process -Id $_.OwningProcess -Force -ErrorAction SilentlyContinue } }\"",
     "install:all": "npm install --prefix server && npm install --prefix client",
     "start": "npm start --prefix server",
     "build": "npm run build --prefix client"

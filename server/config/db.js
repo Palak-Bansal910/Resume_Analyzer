@@ -7,11 +7,14 @@ const connectDB = async () => {
   }
 
   try {
-    await mongoose.connect(mongoUri);
+    mongoose.set("bufferCommands", false);
+    await mongoose.connect(mongoUri, {
+      serverSelectionTimeoutMS: 10000,
+      socketTimeoutMS: 20000
+    });
     console.log("MongoDB connected");
   } catch (error) {
     console.error("MongoDB connection failed:", error.message);
-    process.exit(1);
   }
 };
 
