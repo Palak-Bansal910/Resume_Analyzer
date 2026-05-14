@@ -6,11 +6,9 @@ dotenv.config();
 const express = require("express");
 const cors = require("cors");
 const helmet = require("helmet");
-const mongoSanitize = require("express-mongo-sanitize");
 const rateLimit = require("express-rate-limit");
-const mongoose = require("mongoose");
 
-const connectDB = require("./config/db");
+const { prisma } = require("./lib/prisma");
 const authRoutes = require("./routes/authRoutes");
 const intelligenceRoutes = require("./routes/intelligenceRoutes");
 const userRoutes = require("./routes/userRoutes");
@@ -20,6 +18,14 @@ const notFound = require("./middleware/notFound");
 
 const app = express();
 const port = process.env.PORT || 5000;
+
+let databaseReady = false;
+
+async function connectDatabase() {
+  await prisma.$connect();
+  databaseReady = true;
+  console.log("PostgreSQL connected (Prisma)");
+}
 
 app.use(helmet());
 app.use(
@@ -42,7 +48,6 @@ app.use(
 );
 app.use(express.json({ limit: "1mb" }));
 app.use(express.urlencoded({ extended: true, limit: "1mb" }));
-app.use(mongoSanitize());
 app.use(
   rateLimit({
     windowMs: 15 * 60 * 1000,
@@ -53,19 +58,29 @@ app.use(
 );
 
 app.use("/uploads", express.static(path.join(__dirname, "uploads")));
-app.get("/api/health", (_req, res) => {
-  res.json({
-    status: "ok",
-    service: "resume-analyzer-api",
-    database: mongoose.connection.readyState === 1 ? "connected" : "disconnected"
-  });
+
+app.get("/api/health", async (_req, res) => {
+  try {
+    await prisma.$queryRaw`SELECT 1`;
+    res.json({
+      status: "ok",
+      service: "resume-analyzer-api",
+      database: "connected"
+    });
+  } catch (_error) {
+    res.status(503).json({
+      status: "error",
+      service: "resume-analyzer-api",
+      database: "disconnected"
+    });
+  }
 });
 
 app.use("/api", (_req, res, next) => {
-  if (mongoose.connection.readyState === 1) return next();
+  if (databaseReady) return next();
   res.status(503).json({
     message:
-      "Database unavailable. Check MongoDB Atlas network access, credentials, and MONGO_URI."
+      "Database unavailable. Start PostgreSQL (for example: npm run docker:db from the repo root) and verify DATABASE_URL in .env."
   });
 });
 
@@ -76,8 +91,13 @@ app.use("/api/intelligence", intelligenceRoutes);
 app.use(notFound);
 app.use(errorHandler);
 
-connectDB();
-
-app.listen(port, () => {
-  console.log(`API server listening on port ${port}`);
-});
+connectDatabase()
+  .then(() => {
+    app.listen(port, () => {
+      console.log(`API server listening on port ${port}`);
+    });
+  })
+  .catch((error) => {
+    console.error("Failed to connect to database:", error.message);
+    process.exit(1);
+  });

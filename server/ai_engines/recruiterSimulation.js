@@ -8,14 +8,13 @@ const simulateRecruiterScan = (resume) => {
     .filter((line) => line.length > 24)
     .slice(0, 40);
 
-  const noticed = rawLines
-    .map((line) => ({
-      line,
-      attentionScore: attentionScore(line, skills),
-      reason: reasonFor(line, skills)
-    }))
-    .sort((a, b) => b.attentionScore - a.attentionScore)
-    .slice(0, 5);
+  const scored = rawLines.map((line) => ({
+    line,
+    attentionScore: attentionScore(line, skills),
+    reason: reasonFor(line, skills)
+  }));
+
+  const noticed = [...scored].sort((a, b) => b.attentionScore - a.attentionScore).slice(0, 5);
 
   const ignored = rawLines
     .filter((line) => !noticed.some((item) => item.line === line))
@@ -25,8 +24,18 @@ const simulateRecruiterScan = (resume) => {
       reason: "Low specificity during a 6-second scan"
     }));
 
+  const attentionScoreAvg =
+    noticed.reduce((sum, n) => sum + n.attentionScore, 0) / Math.max(1, noticed.length);
+  const readabilityScore = scoreReadability(resume.text);
+
   return {
     scanDurationSeconds: 6,
+    attentionScore: Math.round(attentionScoreAvg),
+    resumeReadabilityScore: readabilityScore,
+    heatmap: scored.slice(0, 24).map((row) => ({
+      line: row.line.slice(0, 120),
+      intensity: Math.round(row.attentionScore)
+    })),
     firstImpression:
       noticed[0]?.attentionScore >= 75
         ? "Strong first screen: credible signals surface quickly."
@@ -52,6 +61,14 @@ const reasonFor = (line, skills) => {
   if (visibleSkills.length) return `Visible signal: ${visibleSkills.join(", ")}`;
   if (/\b\d+%?|\$|x\b/.test(text)) return "Metric attracts recruiter attention";
   return "Action language creates quick credibility";
+};
+
+const scoreReadability = (text) => {
+  const t = String(text || "");
+  const avgLine =
+    t.split(/\n/).reduce((sum, line) => sum + line.trim().length, 0) / Math.max(1, t.split(/\n/).length);
+  const bullets = (t.match(/^[•\-*]\s/gm) || []).length;
+  return Math.min(100, Math.round(42 + Math.min(28, bullets * 3) + (avgLine < 120 ? 22 : 10)));
 };
 
 module.exports = { simulateRecruiterScan };

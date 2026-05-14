@@ -1,10 +1,28 @@
 const { clamp, getJobSkills, getMissingSkills, getResumeSkills, normalize, round } = require("./profileUtils");
 
+const keywordDensity = (resume) => {
+  const text = normalize(resume.text);
+  const words = text.split(/\s+/).filter(Boolean);
+  const jobSkills = getJobSkills(resume);
+  if (!words.length || !jobSkills.length) return [];
+
+  return jobSkills.slice(0, 20).map((skill) => {
+    const re = new RegExp(`\\b${escapeRegex(skill)}\\b`, "g");
+    const matches = resume.text.toLowerCase().match(re) || [];
+    const count = matches.length;
+    const density = round((count / words.length) * 100);
+    return { skill, count, densityPercent: density };
+  });
+};
+
+const escapeRegex = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
 const simulateAts = (resume) => {
   const resumeSkills = getResumeSkills(resume);
   const jobSkills = getJobSkills(resume);
   const missingKeywords = getMissingSkills(resume);
   const text = normalize(resume.text);
+  const densities = keywordDensity(resume);
 
   const formattingScore = scoreFormatting(text);
   const keywordScore = jobSkills.length
@@ -19,12 +37,17 @@ const simulateAts = (resume) => {
     ...(formattingScore < 70 ? ["Possible parsing risk from sparse section structure or unusual formatting."] : [])
   ].slice(0, 8);
 
+  const topSparse = densities.filter((d) => d.count === 0).slice(0, 6).map((d) => d.skill);
+
   return {
     passProbability,
+    atsPassProbability: passProbability,
     formattingScore: round(formattingScore),
     keywordScore: round(keywordScore),
     evidenceScore: round(evidenceScore),
     missingKeywords,
+    sparseKeywords: topSparse,
+    keywordDensity: densities.slice(0, 12),
     detectedKeywords: resumeSkills.filter((skill) => jobSkills.includes(skill)),
     rejectionReasons,
     verdict:
@@ -51,4 +74,4 @@ const scoreEvidence = (text) => {
   return clamp(38 + metricHits * 7 + actionHits * 6);
 };
 
-module.exports = { simulateAts };
+module.exports = { simulateAts, keywordDensity };

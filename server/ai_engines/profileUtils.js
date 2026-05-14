@@ -13,7 +13,7 @@ const ROLE_BLUEPRINTS = [
   },
   {
     role: "Full-Stack SaaS Engineer",
-    skills: ["react", "nodejs", "mongodb", "api", "security", "testing"],
+    skills: ["react", "nodejs", "postgresql", "api", "security", "testing"],
     baseSalary: 90000,
     ceiling: 180000
   },

@@ -1,5 +1,5 @@
 const jwt = require("jsonwebtoken");
-const User = require("../models/User");
+const { prisma } = require("../lib/prisma");
 
 const protect = async (req, res, next) => {
   try {
@@ -11,7 +11,18 @@ const protect = async (req, res, next) => {
     }
 
     const decoded = jwt.verify(token, process.env.JWT_SECRET);
-    const user = await User.findById(decoded.id).select("_id name email createdAt");
+    const user = await prisma.user.findUnique({
+      where: { id: decoded.id },
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        createdAt: true,
+        xp: true,
+        careerLevel: true,
+        badges: true
+      }
+    });
 
     if (!user) {
       return res.status(401).json({ message: "User no longer exists" });

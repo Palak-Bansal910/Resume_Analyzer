@@ -2,10 +2,12 @@ const express = require("express");
 const {
   answerValidator,
   coach,
+  coachStream,
   coachValidator,
   getAts,
   getCareerDna,
   getCareerMap,
+  getChatHistory,
   getOverview,
   getPersonas,
   getPrediction,
@@ -23,6 +25,10 @@ const { protect } = require("../middleware/authMiddleware");
 const router = express.Router();
 
 router.use(protect);
+
+router.get("/:resumeId/chat/history", resumeIdValidator, getChatHistory);
+router.post("/:resumeId/coach/stream", coachValidator, coachStream);
+
 router.get("/:resumeId/overview", resumeIdValidator, getOverview);
 router.get("/:resumeId/career-dna", resumeIdValidator, getCareerDna);
 router.get("/:resumeId/ats", resumeIdValidator, getAts);

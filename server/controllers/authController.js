@@ -1,8 +1,11 @@
+const bcrypt = require("bcrypt");
 const { body } = require("express-validator");
-const User = require("../models/User");
+const { prisma } = require("../lib/prisma");
 const asyncHandler = require("../utils/asyncHandler");
 const signToken = require("../utils/token");
 const validate = require("../utils/validation");
+const { applyXp } = require("../utils/gamification");
+const { serializeUser } = require("../utils/serializers");
 
 const signupValidators = [
   body("name").trim().isLength({ min: 2, max: 80 }).withMessage("Name is required"),
@@ -21,38 +24,44 @@ const loginValidators = [
 
 const signup = asyncHandler(async (req, res) => {
   const { name, email, password } = req.body;
-  const existingUser = await User.findOne({ email });
+  const existingUser = await prisma.user.findUnique({ where: { email } });
 
   if (existingUser) {
     return res.status(409).json({ message: "An account already exists for this email" });
   }
 
-  const user = await User.create({ name, email, password });
+  const passwordHash = await bcrypt.hash(password, 12);
+  const seeded = applyXp({ xp: 0, careerLevel: "Beginner", badges: [] }, 50, "signup", {});
+
+  const user = await prisma.user.create({
+    data: {
+      name,
+      email,
+      password: passwordHash,
+      xp: seeded.xp,
+      careerLevel: seeded.careerLevel,
+      badges: seeded.badges
+    }
+  });
+
   res.status(201).json({
-    token: signToken(user._id),
+    token: signToken(user.id),
     user: serializeUser(user)
   });
 });
 
 const login = asyncHandler(async (req, res) => {
   const { email, password } = req.body;
-  const user = await User.findOne({ email }).select("+password");
+  const user = await prisma.user.findUnique({ where: { email } });
 
-  if (!user || !(await user.comparePassword(password))) {
+  if (!user || !(await bcrypt.compare(password, user.password))) {
     return res.status(401).json({ message: "Invalid email or password" });
   }
 
   res.json({
-    token: signToken(user._id),
+    token: signToken(user.id),
     user: serializeUser(user)
   });
-});
-
-const serializeUser = (user) => ({
-  id: user._id,
-  name: user.name,
-  email: user.email,
-  createdAt: user.createdAt
 });
 
 module.exports = { signup, login, signupValidators, loginValidators };
