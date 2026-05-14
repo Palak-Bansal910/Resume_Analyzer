@@ -1,6 +1,7 @@
 import { Moon, Sun, UploadCloud } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link, Navigate, Outlet, useLocation, useNavigate } from "react-router-dom";
+import AnimatedBackground from "./components/AnimatedBackground";
 import { useAuth } from "./context/AuthContext";
 
 export default function App() {
@@ -20,14 +21,15 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-screen bg-[#f6faf8] text-ink dark:bg-[#101615] dark:text-white">
-      <header className="sticky top-0 z-20 border-b border-ink/10 bg-white/85 backdrop-blur dark:border-white/10 dark:bg-[#101615]/85">
+    <div className="relative min-h-screen text-ink dark:text-white">
+      <AnimatedBackground />
+      <header className="sticky top-0 z-20 border-b border-ink/10 bg-white/70 backdrop-blur-xl dark:border-white/10 dark:bg-[#101615]/70">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3">
           <Link to="/dashboard" className="flex items-center gap-3 font-bold">
-            <span className="grid h-9 w-9 place-items-center rounded-lg bg-mint text-ink">
-              RA
+            <span className="grid h-9 w-9 place-items-center rounded-lg bg-mint/90 text-ink shadow-sm ring-1 ring-mint/40">
+              CI
             </span>
-            <span>Resume Analyzer</span>
+            <span>Career Intelligence</span>
           </Link>
 
           <nav className="flex items-center gap-2">
@@ -66,7 +68,7 @@ export default function App() {
         </div>
       </header>
 
-      <main className="mx-auto max-w-6xl px-4 py-8">
+      <main className="relative z-10 mx-auto max-w-6xl px-4 py-8">
         {isAuthenticated && user && (
           <p className="mb-5 text-sm text-ink/60 dark:text-white/60">Welcome back, {user.name}</p>
         )}

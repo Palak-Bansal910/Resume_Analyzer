@@ -6,8 +6,9 @@ import ATSInsightsPanel from "../features/ATSInsights/ATSInsightsPanel";
 import CareerDnaPanel from "../features/CareerDNA/CareerDnaPanel";
 import CareerLab from "../features/CareerLab/CareerLab";
 import CareerCoach from "../features/CareerCoach/CareerCoach";
-import CareerMapGraph from "../features/CareerMap/CareerMapGraph";
+import CareerMapFlow from "../features/CareerMap/CareerMapFlow";
 import InterviewSimulator from "../features/InterviewSimulator/InterviewSimulator";
+import RecruiterSimulation from "../features/RecruiterSimulation/RecruiterSimulation";
 import api from "../services/api";
 
 export default function CareerIntelligence() {
@@ -105,8 +106,14 @@ export default function CareerIntelligence() {
       </section>
 
       <section className="grid gap-6 lg:grid-cols-3">
-        {overview.personaAnalysis.map((persona) => (
-          <div className="panel p-5" key={persona.persona}>
+        {overview.personaAnalysis.map((persona, i) => (
+          <motion.div
+            className="glass-panel p-5"
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: i * 0.06 }}
+            key={persona.persona}
+          >
             <p className="text-sm text-ink/55 dark:text-white/55">Multi-persona analysis</p>
             <h2 className="text-xl font-bold">{persona.persona}</h2>
             <p className="mt-2 text-4xl font-bold">{persona.score}%</p>
@@ -117,11 +124,12 @@ export default function CareerIntelligence() {
                 </p>
               ))}
             </div>
-          </div>
+          </motion.div>
         ))}
       </section>
 
-      <CareerMapGraph map={overview.careerMap} />
+      <CareerMapFlow map={overview.careerMap} />
+      <RecruiterSimulation recruiterScan={overview.recruiterScan} />
       <CareerLab resumeId={id} overview={overview} />
       <div className="grid gap-6 xl:grid-cols-[1.1fr_0.9fr]">
         <InterviewSimulator resumeId={id} />
