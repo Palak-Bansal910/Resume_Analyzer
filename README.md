@@ -1,104 +1,86 @@
-# AI Resume Analyzer SaaS
+# AI Career Intelligence Platform
 
-Production-style resume analyzer with JWT auth, a React dashboard, Express API, MongoDB persistence, resume parsing, skill matching, optional Gemini suggestions, upload history, charts, dark mode, and PDF export.
+Local-first career intelligence stack: React + Vite dashboard, Express API, **PostgreSQL** (Docker) with **Prisma**, JWT auth (bcrypt), resume parsing, skill matching, optional Gemini/OpenAI features, career lab modules, streaming coach, and PDF export.
 
-## Folder Structure
+## Folder structure
 
 ```text
 Resume_Analyzer/
-├── client/                 # React + Vite + Tailwind app
-│   └── src/
-│       ├── components/
-│       ├── context/
-│       ├── pages/
-│       └── services/
-├── server/                 # Express + MongoDB API
-│   ├── config/
-│   ├── controllers/
-│   ├── middleware/
-│   ├── models/
-│   ├── routes/
-│   ├── services/
-│   ├── uploads/
+├── client/                 # React + Vite + Tailwind
+├── server/                 # Express + Prisma
+│   ├── prisma/
+│   ├── lib/prisma.js
+│   ├── ai_engines/
 │   └── server.js
-├── data/                   # Existing skill data and weights
-├── utils/                  # Legacy Python analyzer utilities
+├── docker-compose.yml      # PostgreSQL 16
 ├── .env.example
 └── package.json
 ```
 
-## Features
+## Quick start
 
-- Signup and login with bcrypt password hashing and JWT authentication
-- Protected frontend routes and protected backend APIs
-- Resume upload for PDF and DOCX using Multer
-- Resume parsing, skill extraction, keyword gaps, score, and suggestions
-- Optional Gemini-powered improvements when `GEMINI_API_KEY` is configured
-- MongoDB schemas for users and resume analyses
-- Dashboard with analysis stats and upload history
-- Results page with score visualization, skill gaps, and PDF export
-- Career Intelligence hub with interview simulation, Career DNA, ATS simulation,
-  career prediction, recruiter scan, persona feedback, skill evolution, resume rewriting,
-  graph career map, and contextual AI coach
-- Responsive Tailwind UI with dark mode
+1. **Copy environment**
 
-## API Endpoints
+   ```bash
+   cp .env.example .env
+   ```
 
-- `POST /api/auth/signup`
-- `POST /api/auth/login`
-- `GET /api/user/profile`
-- `POST /api/resume/upload`
-- `GET /api/resume/history`
-- `GET /api/resume/:id`
-- `GET /api/intelligence/:resumeId/overview`
-- `POST /api/intelligence/:resumeId/interview/start`
-- `POST /api/intelligence/:resumeId/interview/answer`
-- `POST /api/intelligence/:resumeId/skill-evolution`
-- `POST /api/intelligence/:resumeId/rewrite-line`
-- `POST /api/intelligence/:resumeId/coach`
+   Set `DATABASE_URL` to match Docker credentials (defaults in `.env.example` match `docker-compose.yml`).
+
+2. **Start PostgreSQL**
+
+   ```bash
+   npm run docker:db
+   ```
+
+3. **Install dependencies**
+
+   ```bash
+   npm run install:all
+   ```
+
+4. **Apply database schema**
+
+   ```bash
+   cd server
+   npx prisma generate
+   npx prisma migrate deploy
+   ```
+
+   For a fresh dev database you can instead use `npx prisma db push`.
+
+5. **Run API + client**
+
+   ```bash
+   cd ..
+   npm run dev
+   ```
+
+   - App: `http://localhost:5173` (Vite proxies `/api` and `/uploads` to port 5000)
+   - API: `http://localhost:5000`
 
 ## Environment
 
-Copy `.env.example` to `.env` and fill in real values:
+See `.env.example` for `DATABASE_URL`, `JWT_SECRET`, `OPENAI_API_KEY`, `GEMINI_API_KEY`, and `CLIENT_URL`.
 
-```env
-NODE_ENV=development
-PORT=5000
-MONGO_URI=mongodb+srv://<username>:<password>@<cluster-url>/resume_analyzer?retryWrites=true&w=majority&appName=<app-name>
-JWT_SECRET=replace-with-a-long-random-secret
-JWT_EXPIRES_IN=7d
-CLIENT_URL=http://localhost:5173
-GEMINI_API_KEY=replace-with-your-gemini-api-key
-GEMINI_MODEL=gemini-1.5-flash
-MAX_UPLOAD_MB=8
-```
-
-For the client, optionally create `client/.env`:
+Optional client env `client/.env`:
 
 ```env
 VITE_API_URL=http://localhost:5000/api
 ```
 
-## Run Locally
+## API highlights
 
-Install dependencies:
+- `POST /api/auth/signup` · `POST /api/auth/login`
+- `GET /api/user/profile`
+- `POST /api/resume/upload` · `GET /api/resume/history` · `GET /api/resume/:id`
+- `GET /api/intelligence/:resumeId/overview`
+- `GET /api/intelligence/:resumeId/chat/history`
+- `POST /api/intelligence/:resumeId/coach` · `POST /api/intelligence/:resumeId/coach/stream` (SSE)
+- Interview, ATS, DNA, career map, rewrite, and skill-evolution routes under `/api/intelligence/...`
 
-```bash
-npm install
-npm run install:all
-```
+## Production notes
 
-Start MongoDB locally, then run both apps:
-
-```bash
-npm run dev
-```
-
-Open the app at `http://localhost:5173`. The API runs at `http://localhost:5000`.
-
-## Production Notes
-
-- Use a strong `JWT_SECRET` and managed MongoDB in production.
-- Store uploaded files in object storage such as S3 instead of local disk for multi-server deployments.
-- Set `CLIENT_URL` to the deployed frontend origin.
-- Keep `GEMINI_API_KEY` server-side only.
+- Use a strong `JWT_SECRET` and managed PostgreSQL in production.
+- Prefer object storage (S3, etc.) for uploads instead of local disk when horizontally scaled.
+- Keep AI keys server-side only.
