@@ -5,7 +5,7 @@ export default function ResumeCard({ resume }) {
   return (
     <Link
       className="panel flex items-center justify-between gap-4 p-4 transition hover:-translate-y-0.5 hover:border-mint"
-      to={`/results/${resume._id}`}
+      to={`/results/${resume.id}`}
     >
       <div className="flex min-w-0 items-center gap-3">
         <span className="grid h-11 w-11 shrink-0 place-items-center rounded-lg bg-skyglass text-ink dark:bg-mint/15 dark:text-mint">

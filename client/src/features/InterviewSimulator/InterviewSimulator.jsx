@@ -2,6 +2,8 @@ import { Mic, Send, Timer, Zap } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import api from "../../services/api";
 
+const SCORE_KEYS = ["confidence", "clarity", "technicalAccuracy", "communicationQuality", "overall"];
+
 export default function InterviewSimulator({ resumeId }) {
   const [stressMode, setStressMode] = useState(false);
   const [interview, setInterview] = useState(null);
@@ -52,7 +54,7 @@ export default function InterviewSimulator({ resumeId }) {
   };
 
   return (
-    <section className="panel p-5">
+    <section className="glass-panel p-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <p className="text-sm text-ink/55 dark:text-white/55">AI Interview Simulator</p>
@@ -109,20 +111,39 @@ export default function InterviewSimulator({ resumeId }) {
             </button>
           </div>
           {evaluation && (
-            <div className="grid gap-3 md:grid-cols-4">
-              {["confidence", "clarity", "technicalAccuracy", "overall"].map((key) => (
-                <div className="rounded-lg bg-ink/5 p-3 dark:bg-white/5" key={key}>
-                  <p className="text-sm capitalize text-ink/55 dark:text-white/55">{key.replace(/([A-Z])/g, " $1")}</p>
-                  <p className="text-2xl font-bold">{evaluation[key]}%</p>
-                </div>
-              ))}
-              <div className="md:col-span-4">
-                {evaluation.feedback.map((item) => (
+            <div className="space-y-3">
+              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+                {SCORE_KEYS.map((key) => (
+                  <div className="rounded-lg bg-ink/5 p-3 dark:bg-white/5" key={key}>
+                    <p className="text-sm capitalize text-ink/55 dark:text-white/55">
+                      {key.replace(/([A-Z])/g, " $1").trim()}
+                    </p>
+                    <p className="text-2xl font-bold">{evaluation[key] ?? "—"}%</p>
+                  </div>
+                ))}
+              </div>
+              {typeof evaluation.interviewScore === "number" && (
+                <p className="text-sm font-semibold text-ink/70 dark:text-white/70">
+                  Interview score: {evaluation.interviewScore}%
+                </p>
+              )}
+              <div>
+                {evaluation.feedback?.map((item) => (
                   <p className="mt-2 rounded-lg border border-ink/10 p-2 text-sm dark:border-white/10" key={item}>
                     {item}
                   </p>
                 ))}
               </div>
+              {evaluation.suggestedImprovements?.length ? (
+                <div>
+                  <p className="text-sm font-semibold text-ink/60 dark:text-white/60">Suggested improvements</p>
+                  {evaluation.suggestedImprovements.map((item) => (
+                    <p className="mt-1 rounded-lg bg-mint/10 p-2 text-sm dark:bg-mint/15" key={item}>
+                      {item}
+                    </p>
+                  ))}
+                </div>
+              ) : null}
             </div>
           )}
         </div>

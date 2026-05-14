@@ -1,4 +1,4 @@
-import { BarChart3, Clock, FileUp, Loader2 } from "lucide-react";
+import { Award, BarChart3, Clock, FileUp, Loader2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import ResumeCard from "../components/ResumeCard";
@@ -38,7 +38,7 @@ export default function Dashboard() {
 
   return (
     <div className="space-y-8">
-      <section className="grid gap-4 md:grid-cols-3">
+      <section className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
         <StatCard
           icon={<FileUp size={20} />}
           label="Analyses"
@@ -57,6 +57,12 @@ export default function Dashboard() {
               ? new Date(profile.stats.latestAnalysisAt).toLocaleDateString()
               : "None yet"
           }
+        />
+        <StatCard
+          icon={<Award size={20} />}
+          label="Career XP"
+          value={profile?.user?.xp ?? 0}
+          sub={profile?.user?.careerLevel ? `${profile.user.careerLevel} tier` : ""}
         />
       </section>
 
@@ -81,7 +87,7 @@ export default function Dashboard() {
           {history.length ? (
             <div className="space-y-3">
               {history.slice(0, 5).map((resume) => (
-                <ResumeCard key={resume._id} resume={resume} />
+                <ResumeCard key={resume.id} resume={resume} />
               ))}
             </div>
           ) : (
@@ -95,14 +101,15 @@ export default function Dashboard() {
   );
 }
 
-function StatCard({ icon, label, value }) {
+function StatCard({ icon, label, value, sub }) {
   return (
-    <div className="panel p-5">
+    <div className="glass-panel p-5">
       <div className="mb-4 grid h-10 w-10 place-items-center rounded-lg bg-mint/20 text-emerald-700 dark:text-mint">
         {icon}
       </div>
       <p className="text-sm text-ink/55 dark:text-white/55">{label}</p>
       <p className="mt-1 text-3xl font-bold">{value}</p>
+      {sub ? <p className="mt-1 text-xs text-ink/50 dark:text-white/50">{sub}</p> : null}
     </div>
   );
 }

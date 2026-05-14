@@ -5,6 +5,7 @@ import {
   MarkerType,
   MiniMap,
   ReactFlow,
+  ReactFlowProvider,
   useEdgesState,
   useNodesState
 } from "@xyflow/react";
@@ -57,11 +58,11 @@ function mapEdges(map) {
   }));
 }
 
-export default function CareerMapFlow({ map }) {
+function FlowCanvas({ map }) {
   const [nodes, setNodes, onNodesChange] = useNodesState([]);
   const [edges, setEdges, onEdgesChange] = useEdgesState([]);
 
-  const stableKey = useMemo(() => JSON.stringify(map?.edges?.length) + map?.nodes?.length, [map]);
+  const stableKey = useMemo(() => `${map?.nodes?.length}-${map?.edges?.length}`, [map]);
 
   useEffect(() => {
     if (!map?.nodes?.length) {
@@ -73,6 +74,24 @@ export default function CareerMapFlow({ map }) {
     setEdges(mapEdges(map));
   }, [map, setNodes, setEdges, stableKey]);
 
+  return (
+    <ReactFlow
+      fitView
+      fitViewOptions={{ padding: 0.2 }}
+      nodes={nodes}
+      edges={edges}
+      onNodesChange={onNodesChange}
+      onEdgesChange={onEdgesChange}
+      proOptions={{ hideAttribution: true }}
+    >
+      <MiniMap pannable zoomable />
+      <Controls />
+      <Background gap={16} size={1} variant="dots" />
+    </ReactFlow>
+  );
+}
+
+export default function CareerMapFlow({ map }) {
   if (!map?.nodes?.length) {
     return null;
   }
@@ -85,19 +104,9 @@ export default function CareerMapFlow({ map }) {
         <p className="mt-1 text-sm text-ink/60 dark:text-white/60">{map.prompt}</p>
       </div>
       <div className="h-[420px] w-full overflow-hidden rounded-xl border border-ink/10 bg-[#f9fffc] dark:border-white/10 dark:bg-[#0b1210]">
-        <ReactFlow
-          fitView
-          fitViewOptions={{ padding: 0.2 }}
-          nodes={nodes}
-          edges={edges}
-          onNodesChange={onNodesChange}
-          onEdgesChange={onEdgesChange}
-          proOptions={{ hideAttribution: true }}
-        >
-          <MiniMap pannable zoomable />
-          <Controls />
-          <Background gap={16} size={1} variant="dots" />
-        </ReactFlow>
+        <ReactFlowProvider>
+          <FlowCanvas map={map} />
+        </ReactFlowProvider>
       </div>
     </section>
   );

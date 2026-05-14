@@ -88,7 +88,7 @@ export default function Results() {
           <Download size={18} />
           PDF
         </button>
-        <Link className="btn-primary self-start" to={`/intelligence/${resume._id}`}>
+        <Link className="btn-primary self-start" to={`/intelligence/${resume.id}`}>
           <BrainCircuit size={18} />
           Career AI
         </Link>
