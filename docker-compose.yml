@@ -1,21 +1,17 @@
 services:
-  postgres:
-    image: postgres:16-alpine
-    container_name: career_intel_db
+  mongo:
+    image: mongo:7.0
+    container_name: career_intel_mongo
     restart: unless-stopped
-    environment:
-      POSTGRES_USER: ${POSTGRES_USER:-career}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-career_dev_secret}
-      POSTGRES_DB: ${POSTGRES_DB:-career_intelligence}
     ports:
-      - "${POSTGRES_PORT:-5432}:5432"
+      - "${MONGODB_PORT:-27017}:27017"
     volumes:
-      - postgres_data:/var/lib/postgresql/data
+      - mongo_data:/data/db
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-career} -d ${POSTGRES_DB:-career_intelligence}"]
+      test: ["CMD-SHELL", "mongo --eval \"db.adminCommand('ping')\" --quiet"]
       interval: 5s
       timeout: 5s
       retries: 10
 
 volumes:
-  postgres_data:
+  mongo_data:

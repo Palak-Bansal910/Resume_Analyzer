@@ -1,5 +1,5 @@
 const serializeUser = (user) => ({
-  id: user.id,
+  id: user._id?.toString?.() || user.id,
   name: user.name,
   email: user.email,
   createdAt: user.createdAt,
@@ -9,8 +9,8 @@ const serializeUser = (user) => ({
 });
 
 const serializeResume = (resume) => ({
-  id: resume.id,
-  userId: resume.userId,
+  id: resume._id?.toString?.() || resume.id,
+  userId: resume.user?.toString?.() || resume.userId,
   originalName: resume.originalName,
   fileUrl: resume.fileUrl,
   text: resume.text,

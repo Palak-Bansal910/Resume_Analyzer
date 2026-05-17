@@ -8,7 +8,7 @@ const cors = require("cors");
 const helmet = require("helmet");
 const rateLimit = require("express-rate-limit");
 
-const { prisma } = require("./lib/prisma");
+const { connectMongo, mongoose } = require("./lib/mongo");
 const authRoutes = require("./routes/authRoutes");
 const intelligenceRoutes = require("./routes/intelligenceRoutes");
 const userRoutes = require("./routes/userRoutes");
@@ -22,9 +22,8 @@ const port = process.env.PORT || 5000;
 let databaseReady = false;
 
 async function connectDatabase() {
-  await prisma.$connect();
+  await connectMongo();
   databaseReady = true;
-  console.log("PostgreSQL connected (Prisma)");
 }
 
 app.use(helmet());
@@ -61,7 +60,7 @@ app.use("/uploads", express.static(path.join(__dirname, "uploads")));
 
 app.get("/api/health", async (_req, res) => {
   try {
-    await prisma.$queryRaw`SELECT 1`;
+    await mongoose.connection.db.admin().ping();
     res.json({
       status: "ok",
       service: "resume-analyzer-api",
