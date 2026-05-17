@@ -1,18 +1,17 @@
 # AI Career Intelligence Platform
 
-Local-first career intelligence stack: React + Vite dashboard, Express API, **PostgreSQL** (Docker) with **Prisma**, JWT auth (bcrypt), resume parsing, skill matching, optional Gemini/OpenAI features, career lab modules, streaming coach, and PDF export.
+Local-first career intelligence stack: React + Vite dashboard, Express API, **MongoDB** (Docker) with **Mongoose**, JWT auth (bcrypt), resume parsing, skill matching, Gemini-powered career intelligence, career lab modules, streaming coach, and PDF export.
 
 ## Folder structure
 
 ```text
 Resume_Analyzer/
 ├── client/                 # React + Vite + Tailwind
-├── server/                 # Express + Prisma
-│   ├── prisma/
-│   ├── lib/prisma.js
+├── server/                 # Express + Mongoose
+│   ├── lib/mongo.js
 │   ├── ai_engines/
 │   └── server.js
-├── docker-compose.yml      # PostgreSQL 16
+├── docker-compose.yml      # MongoDB 7
 ├── .env.example
 └── package.json
 ```
@@ -25,9 +24,9 @@ Resume_Analyzer/
    cp .env.example .env
    ```
 
-   Set `DATABASE_URL` to match Docker credentials (defaults in `.env.example` match `docker-compose.yml`).
+   Set `MONGODB_URI` to match Docker credentials. For local host development, use `mongodb://localhost:27017/career_intelligence`.
 
-2. **Start PostgreSQL**
+2. **Start MongoDB**
 
    ```bash
    npm run docker:db
@@ -39,17 +38,7 @@ Resume_Analyzer/
    npm run install:all
    ```
 
-4. **Apply database schema**
-
-   ```bash
-   cd server
-   npx prisma generate
-   npx prisma migrate deploy
-   ```
-
-   For a fresh dev database you can instead use `npx prisma db push`.
-
-5. **Run API + client**
+4. **Run API + client**
 
    ```bash
    cd ..
@@ -61,7 +50,7 @@ Resume_Analyzer/
 
 ## Environment
 
-See `.env.example` for `DATABASE_URL`, `JWT_SECRET`, `OPENAI_API_KEY`, `GEMINI_API_KEY`, and `CLIENT_URL`.
+See `.env.example` for `MONGODB_URI`, `JWT_SECRET`, `GEMINI_API_KEY`, and `CLIENT_URL`.
 
 Optional client env `client/.env`:
 
@@ -81,6 +70,6 @@ VITE_API_URL=http://localhost:5000/api
 
 ## Production notes
 
-- Use a strong `JWT_SECRET` and managed PostgreSQL in production.
+- Use a strong `JWT_SECRET` and managed MongoDB in production.
 - Prefer object storage (S3, etc.) for uploads instead of local disk when horizontally scaled.
 - Keep AI keys server-side only.

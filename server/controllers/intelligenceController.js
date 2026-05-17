@@ -19,9 +19,9 @@ const {
   ChatMessage,
   User
 } = require("../models");
-const { coachReply, streamCoachReply } = require("../services/openaiCoach");
+const { coachReply, streamCoachReply } = require("../services/geminiCoach");
 
-const resumeIdRules = [param("resumeId").isUUID().withMessage("Invalid resume id")];
+const resumeIdRules = [param("resumeId").isMongoId().withMessage("Invalid resume id")];
 
 const resumeIdValidator = [...resumeIdRules, validate];
 
@@ -233,35 +233,30 @@ const coachStream = asyncHandler(async (req, res) => {
   const resume = await findResume(req);
   const overview = buildOverview(resume);
 
-  const history = await prisma.chatMessage.findMany({
-    where: { resumeId: resume.id, userId: req.user.id },
-    orderBy: { createdAt: "asc" },
-    take: 24
+  const history = await ChatMessage.find({
+    resume: resume._id,
+    user: req.user.id
+  })
+    .sort({ createdAt: 1 })
+    .limit(24)
+    .lean();
+
+  await ChatMessage.create({
+    user: req.user.id,
+    resume: resume._id,
+    role: "user",
+    content: req.body.message
   });
 
-  await prisma.chatMessage.create({
-    data: {
-      userId: req.user.id,
-      resumeId: resume.id,
-      role: "user",
-      content: req.body.message
-    }
-  });
-
-  if (!process.env.OPENAI_API_KEY) {
+  if (!process.env.GEMINI_API_KEY) {
     const answer = buildFallbackCoachAnswer(overview, req.body.message);
-    await prisma.chatMessage.create({
-      data: {
-        userId: req.user.id,
-        resumeId: resume.id,
-        role: "assistant",
-        content: answer
-      }
+    await ChatMessage.create({
+      user: req.user.id,
+      resume: resume._id,
+      role: "assistant",
+      content: answer
     });
-    await prisma.user.update({
-      where: { id: req.user.id },
-      data: { xp: { increment: 5 } }
-    });
+    await User.findByIdAndUpdate(req.user.id, { $inc: { xp: 5 } });
     res.setHeader("Content-Type", "text/event-stream; charset=utf-8");
     res.write(`data: ${JSON.stringify({ token: answer, done: true, full: answer })}\n\n`);
     res.end();
@@ -276,30 +271,24 @@ const coachStream = asyncHandler(async (req, res) => {
     res,
     onComplete: async (full) => {
       const text = full?.trim() || buildFallbackCoachAnswer(overview, req.body.message);
-      await prisma.chatMessage.create({
-        data: {
-          userId: req.user.id,
-          resumeId: resume.id,
-          role: "assistant",
-          content: text
-        }
+      await ChatMessage.create({
+        user: req.user.id,
+        resume: resume._id,
+        role: "assistant",
+        content: text
       });
-      await prisma.user.update({
-        where: { id: req.user.id },
-        data: { xp: { increment: 5 } }
-      });
+      await User.findByIdAndUpdate(req.user.id, { $inc: { xp: 5 } });
     }
   });
 });
 
 const getChatHistory = asyncHandler(async (req, res) => {
   const resume = await findResume(req);
-  const messages = await prisma.chatMessage.findMany({
-    where: { resumeId: resume.id, userId: req.user.id },
-    orderBy: { createdAt: "asc" },
-    take: 80,
-    select: { role: true, content: true, createdAt: true }
-  });
+  const messages = await ChatMessage.find({ resume: resume._id, user: req.user.id })
+    .sort({ createdAt: 1 })
+    .limit(80)
+    .select("role content createdAt")
+    .lean();
   res.json({ messages });
 });
 
@@ -313,9 +302,13 @@ const buildOverview = (resume) => ({
 });
 
 const findResume = async (req) => {
-  const resume = await prisma.resume.findFirst({
-    where: { id: req.params.resumeId, userId: req.user.id }
-  });
+  if (!mongoose.isValidObjectId(req.params.resumeId)) {
+    const error = new Error("Invalid resume id");
+    error.statusCode = 400;
+    throw error;
+  }
+
+  const resume = await Resume.findOne({ _id: req.params.resumeId, user: req.user.id }).lean();
   if (!resume) {
     const error = new Error("Resume analysis not found");
     error.statusCode = 404;
@@ -327,10 +320,7 @@ const findResume = async (req) => {
 const saveInsights = async (resume, insights) => {
   const current = resume.intelligence && typeof resume.intelligence === "object" ? resume.intelligence : {};
   const next = { ...current, ...insights, updatedAt: new Date().toISOString() };
-  await prisma.resume.update({
-    where: { id: resume.id },
-    data: { intelligence: next }
-  });
+  await Resume.findByIdAndUpdate(resume._id || resume.id, { intelligence: next });
   resume.intelligence = next;
 };
 

@@ -15,7 +15,10 @@ const uploadValidators = [
   validate
 ];
 
-const idValidators = [param("id").isUUID().withMessage("Invalid resume id"), validate];
+const idValidators = [
+  param("id").isMongoId().withMessage("Invalid resume id"),
+  validate
+];
 
 const uploadResume = asyncHandler(async (req, res) => {
   const resumeText = await parseResumeFile(req.file);

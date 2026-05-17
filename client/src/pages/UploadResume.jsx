@@ -43,7 +43,7 @@ export default function UploadResume() {
       const { data } = await api.post("/resume/upload", formData, {
         headers: { "Content-Type": "multipart/form-data" }
       });
-      navigate(`/results/${data.resume._id}`);
+      navigate(`/results/${data.resume.id}`);
     } catch (err) {
       setError(getApiErrorMessage(err, "Unable to analyze resume"));
     } finally {

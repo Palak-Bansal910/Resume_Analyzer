@@ -79,7 +79,7 @@ app.use("/api", (_req, res, next) => {
   if (databaseReady) return next();
   res.status(503).json({
     message:
-      "Database unavailable. Start PostgreSQL (for example: npm run docker:db from the repo root) and verify DATABASE_URL in .env."
+      "Database unavailable. Start MongoDB (for example: npm run docker:db from the repo root) and verify MONGODB_URI in .env."
   });
 });
 

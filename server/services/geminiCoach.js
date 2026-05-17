@@ -1,4 +1,4 @@
-const OpenAI = require("openai");
+const { craftAssistantAnswer } = require("./geminiService");
 
 const buildSystemPrompt = (resume, overview) => {
   const skills = (resume.extractedData?.matchedSkills || []).slice(0, 12).join(", ");
@@ -23,71 +23,45 @@ Rules:
 };
 
 const coachReply = async ({ resume, overview, message, history }) => {
-  if (!process.env.OPENAI_API_KEY) {
+  if (!process.env.GEMINI_API_KEY) {
     return null;
   }
 
-  const client = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
-  const model = process.env.OPENAI_MODEL || "gpt-4o-mini";
+  const historyMessages = history.map((row) => ({
+    role: row.role === "user" ? "user" : "assistant",
+    content: row.content
+  }));
 
-  const messages = [
-    { role: "system", content: buildSystemPrompt(resume, overview) },
-    ...history.map((row) => ({
-      role: row.role === "user" ? "user" : "assistant",
-      content: row.content
-    })),
-    { role: "user", content: message }
-  ];
-
-  const completion = await client.chat.completions.create({
-    model,
-    temperature: 0.55,
-    max_tokens: 600,
-    messages
+  return craftAssistantAnswer({
+    system: buildSystemPrompt(resume, overview),
+    history: historyMessages,
+    message
   });
-
-  const text = completion.choices[0]?.message?.content?.trim();
-  return text || null;
 };
 
 const streamCoachReply = async ({ resume, overview, message, history, res, onComplete }) => {
-  if (!process.env.OPENAI_API_KEY) {
+  if (!process.env.GEMINI_API_KEY) {
     res.status(400).end();
     return;
   }
-
-  const client = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
-  const model = process.env.OPENAI_MODEL || "gpt-4o-mini";
 
   res.setHeader("Content-Type", "text/event-stream; charset=utf-8");
   res.setHeader("Cache-Control", "no-cache");
   res.setHeader("Connection", "keep-alive");
   res.flushHeaders?.();
 
-  const stream = await client.chat.completions.create({
-    model,
-    temperature: 0.55,
-    max_tokens: 800,
-    stream: true,
-    messages: [
-      { role: "system", content: buildSystemPrompt(resume, overview) },
-      ...history.map((row) => ({
-        role: row.role === "user" ? "user" : "assistant",
-        content: row.content
-      })),
-      { role: "user", content: message }
-    ]
+  const historyMessages = history.map((row) => ({
+    role: row.role === "user" ? "user" : "assistant",
+    content: row.content
+  }));
+
+  const full = await craftAssistantAnswer({
+    system: buildSystemPrompt(resume, overview),
+    history: historyMessages,
+    message
   });
 
-  let full = "";
-  for await (const chunk of stream) {
-    const piece = chunk.choices[0]?.delta?.content || "";
-    if (piece) {
-      full += piece;
-      res.write(`data: ${JSON.stringify({ token: piece })}\n\n`);
-    }
-  }
-  res.write(`data: ${JSON.stringify({ done: true, full })}\n\n`);
+  res.write(`data: ${JSON.stringify({ token: full, done: true, full })}\n\n`);
   if (typeof onComplete === "function") {
     await onComplete(full);
   }
