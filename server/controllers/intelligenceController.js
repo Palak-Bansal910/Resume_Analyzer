@@ -1,5 +1,5 @@
 const { body, param } = require("express-validator");
-const { prisma } = require("../lib/prisma");
+const mongoose = require("mongoose");
 const asyncHandler = require("../utils/asyncHandler");
 const validate = require("../utils/validation");
 const { buildCareerDna } = require("../ai_engines/dnaAnalyzer");
@@ -11,6 +11,14 @@ const { createInterview, evaluateAnswer } = require("../ai_engines/interviewEngi
 const { rewriteLine } = require("../ai_engines/rewriteEngine");
 const { simulateRecruiterScan } = require("../ai_engines/recruiterSimulation");
 const { buildCareerMap } = require("../ai_engines/careerMap");
+const {
+  Resume,
+  AnalysisHistory,
+  CareerDNAProfile,
+  InterviewSession,
+  ChatMessage,
+  User
+} = require("../models");
 const { coachReply, streamCoachReply } = require("../services/openaiCoach");
 
 const resumeIdRules = [param("resumeId").isUUID().withMessage("Invalid resume id")];
@@ -46,14 +54,12 @@ const getOverview = asyncHandler(async (req, res) => {
   const resume = await findResume(req);
   const payload = buildOverview(resume);
   await saveInsights(resume, payload);
-  await prisma.analysisHistory.create({
-    data: {
-      userId: resume.userId,
-      resumeId: resume.id,
-      eventType: "overview",
-      score: resume.score,
-      snapshot: { sections: Object.keys(payload) }
-    }
+  await AnalysisHistory.create({
+    user: resume.user?.toString?.() || resume.userId,
+    resume: resume._id,
+    eventType: "overview",
+    score: resume.score,
+    snapshot: { sections: Object.keys(payload) }
   });
   res.json(payload);
 });
@@ -62,19 +68,16 @@ const getCareerDna = asyncHandler(async (req, res) => {
   const resume = await findResume(req);
   const careerDna = buildCareerDna(resume);
   await saveInsights(resume, { careerDna });
-  await prisma.careerDNAProfile.upsert({
-    where: { resumeId: resume.id },
-    create: {
-      userId: resume.userId,
-      resumeId: resume.id,
+  await CareerDNAProfile.findOneAndUpdate(
+    { resume: resume._id },
+    {
+      user: resume.user?.toString?.() || resume.userId,
+      resume: resume._id,
       archetype: careerDna.archetype,
       profile: careerDna
     },
-    update: {
-      archetype: careerDna.archetype,
-      profile: careerDna
-    }
-  });
+    { upsert: true, new: true, setDefaultsOnInsert: true }
+  );
   res.json({ careerDna });
 });
 
@@ -116,13 +119,11 @@ const getCareerMap = asyncHandler(async (req, res) => {
 const startInterview = asyncHandler(async (req, res) => {
   const resume = await findResume(req);
   const interview = createInterview(resume, { stressMode: req.body?.stressMode });
-  await prisma.interviewSession.create({
-    data: {
-      userId: req.user.id,
-      resumeId: resume.id,
-      stressMode: interview.mode === "stress",
-      sessionData: interview
-    }
+  await InterviewSession.create({
+    user: req.user.id,
+    resume: resume._id,
+    stressMode: interview.mode === "stress",
+    sessionData: interview
   });
   res.json({ interview });
 });
@@ -131,23 +132,20 @@ const scoreAnswer = asyncHandler(async (req, res) => {
   const resume = await findResume(req);
   const evaluation = evaluateAnswer(resume, req.body);
 
-  const session = await prisma.interviewSession.findFirst({
-    where: { userId: req.user.id, resumeId: resume.id },
-    orderBy: { createdAt: "desc" }
-  });
+  const session = await InterviewSession.findOne({
+    user: req.user.id,
+    resume: resume._id
+  }).sort({ createdAt: -1 });
 
   if (session) {
-    const existing = session.evaluations;
-    const list = Array.isArray(existing) ? [...existing] : [];
+    const list = Array.isArray(session.evaluations) ? [...session.evaluations] : [];
     list.push({
       at: new Date().toISOString(),
       question: req.body.question,
       ...evaluation
     });
-    await prisma.interviewSession.update({
-      where: { id: session.id },
-      data: { evaluations: list }
-    });
+    session.evaluations = list;
+    await session.save();
   }
 
   res.json({ evaluation });
@@ -184,19 +182,19 @@ const coach = asyncHandler(async (req, res) => {
   const resume = await findResume(req);
   const overview = buildOverview(resume);
 
-  const history = await prisma.chatMessage.findMany({
-    where: { resumeId: resume.id, userId: req.user.id },
-    orderBy: { createdAt: "asc" },
-    take: 24
-  });
+  const history = await ChatMessage.find({
+    resume: resume._id,
+    user: req.user.id
+  })
+    .sort({ createdAt: 1 })
+    .limit(24)
+    .lean();
 
-  await prisma.chatMessage.create({
-    data: {
-      userId: req.user.id,
-      resumeId: resume.id,
-      role: "user",
-      content: req.body.message
-    }
+  await ChatMessage.create({
+    user: req.user.id,
+    resume: resume._id,
+    role: "user",
+    content: req.body.message
   });
 
   let answer = await coachReply({
@@ -210,19 +208,14 @@ const coach = asyncHandler(async (req, res) => {
     answer = buildFallbackCoachAnswer(overview, req.body.message);
   }
 
-  await prisma.chatMessage.create({
-    data: {
-      userId: req.user.id,
-      resumeId: resume.id,
-      role: "assistant",
-      content: answer
-    }
+  await ChatMessage.create({
+    user: req.user.id,
+    resume: resume._id,
+    role: "assistant",
+    content: answer
   });
 
-  await prisma.user.update({
-    where: { id: req.user.id },
-    data: { xp: { increment: 5 } }
-  });
+  await User.findByIdAndUpdate(req.user.id, { $inc: { xp: 5 } });
 
   res.json({
     reply: {

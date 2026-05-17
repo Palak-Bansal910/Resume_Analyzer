@@ -1,6 +1,6 @@
 const bcrypt = require("bcrypt");
 const { body } = require("express-validator");
-const { prisma } = require("../lib/prisma");
+const { User } = require("../models");
 const asyncHandler = require("../utils/asyncHandler");
 const signToken = require("../utils/token");
 const validate = require("../utils/validation");
@@ -24,7 +24,7 @@ const loginValidators = [
 
 const signup = asyncHandler(async (req, res) => {
   const { name, email, password } = req.body;
-  const existingUser = await prisma.user.findUnique({ where: { email } });
+  const existingUser = await User.findOne({ email }).lean();
 
   if (existingUser) {
     return res.status(409).json({ message: "An account already exists for this email" });
@@ -33,33 +33,31 @@ const signup = asyncHandler(async (req, res) => {
   const passwordHash = await bcrypt.hash(password, 12);
   const seeded = applyXp({ xp: 0, careerLevel: "Beginner", badges: [] }, 50, "signup", {});
 
-  const user = await prisma.user.create({
-    data: {
-      name,
-      email,
-      password: passwordHash,
-      xp: seeded.xp,
-      careerLevel: seeded.careerLevel,
-      badges: seeded.badges
-    }
+  const user = await User.create({
+    name,
+    email,
+    password: passwordHash,
+    xp: seeded.xp,
+    careerLevel: seeded.careerLevel,
+    badges: seeded.badges
   });
 
   res.status(201).json({
-    token: signToken(user.id),
+    token: signToken(user._id.toString()),
     user: serializeUser(user)
   });
 });
 
 const login = asyncHandler(async (req, res) => {
   const { email, password } = req.body;
-  const user = await prisma.user.findUnique({ where: { email } });
+  const user = await User.findOne({ email });
 
   if (!user || !(await bcrypt.compare(password, user.password))) {
     return res.status(401).json({ message: "Invalid email or password" });
   }
 
   res.json({
-    token: signToken(user.id),
+    token: signToken(user._id.toString()),
     user: serializeUser(user)
   });
 });

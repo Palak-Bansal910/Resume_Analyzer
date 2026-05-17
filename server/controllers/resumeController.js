@@ -1,5 +1,5 @@
 const { body, param } = require("express-validator");
-const { prisma } = require("../lib/prisma");
+const { Resume, AnalysisHistory, User } = require("../models");
 const asyncHandler = require("../utils/asyncHandler");
 const validate = require("../utils/validation");
 const { parseResumeFile } = require("../services/documentParserService");
@@ -24,29 +24,25 @@ const uploadResume = asyncHandler(async (req, res) => {
     jobDescription: req.body.jobDescription
   });
 
-  const priorCount = await prisma.resume.count({ where: { userId: req.user.id } });
+  const priorCount = await Resume.countDocuments({ user: req.user.id });
 
-  const resume = await prisma.resume.create({
-    data: {
-      userId: req.user.id,
-      originalName: req.file.originalname,
-      fileUrl: `/uploads/${req.file.filename}`,
-      text: resumeText,
-      jobDescription: req.body.jobDescription,
-      extractedData: analysis.extractedData,
-      score: analysis.score,
-      suggestions: analysis.suggestions
-    }
+  const resume = await Resume.create({
+    user: req.user.id,
+    originalName: req.file.originalname,
+    fileUrl: `/uploads/${req.file.filename}`,
+    text: resumeText,
+    jobDescription: req.body.jobDescription,
+    extractedData: analysis.extractedData,
+    score: analysis.score,
+    suggestions: analysis.suggestions
   });
 
-  await prisma.analysisHistory.create({
-    data: {
-      userId: req.user.id,
-      resumeId: resume.id,
-      eventType: "upload",
-      snapshot: { originalName: resume.originalName, score: analysis.score },
-      score: analysis.score
-    }
+  await AnalysisHistory.create({
+    user: req.user.id,
+    resume: resume._id,
+    eventType: "upload",
+    snapshot: { originalName: resume.originalName, score: analysis.score },
+    score: analysis.score
   });
 
   const next = applyXp(
@@ -60,38 +56,26 @@ const uploadResume = asyncHandler(async (req, res) => {
     { score: analysis.score, firstUpload: priorCount === 0 }
   );
 
-  await prisma.user.update({
-    where: { id: req.user.id },
-    data: {
-      xp: next.xp,
-      careerLevel: next.careerLevel,
-      badges: next.badges
-    }
+  await User.findByIdAndUpdate(req.user.id, {
+    xp: next.xp,
+    careerLevel: next.careerLevel,
+    badges: next.badges
   });
 
   res.status(201).json({ resume: serializeResume(resume) });
 });
 
 const getHistory = asyncHandler(async (req, res) => {
-  const resumes = await prisma.resume.findMany({
-    where: { userId: req.user.id },
-    orderBy: { createdAt: "desc" },
-    select: {
-      id: true,
-      originalName: true,
-      score: true,
-      extractedData: true,
-      createdAt: true
-    }
-  });
+  const resumes = await Resume.find({ user: req.user.id })
+    .sort({ createdAt: -1 })
+    .select("originalName score extractedData createdAt")
+    .lean();
 
   res.json({ resumes });
 });
 
 const getResume = asyncHandler(async (req, res) => {
-  const resume = await prisma.resume.findFirst({
-    where: { id: req.params.id, userId: req.user.id }
-  });
+  const resume = await Resume.findOne({ _id: req.params.id, user: req.user.id }).lean();
 
   if (!resume) {
     return res.status(404).json({ message: "Resume analysis not found" });
