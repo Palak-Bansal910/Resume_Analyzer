@@ -1,4 +1,5 @@
 const { clamp, getJobSkills, getMissingSkills, getResumeSkills, normalize, round } = require("./profileUtils");
+const { generateGeminiJson } = require("../services/geminiService");
 
 const keywordDensity = (resume) => {
   const text = normalize(resume.text);
@@ -40,6 +41,7 @@ const simulateAts = (resume) => {
   const topSparse = densities.filter((d) => d.count === 0).slice(0, 6).map((d) => d.skill);
 
   return {
+    atsScore: passProbability,
     passProbability,
     atsPassProbability: passProbability,
     formattingScore: round(formattingScore),
@@ -49,7 +51,12 @@ const simulateAts = (resume) => {
     sparseKeywords: topSparse,
     keywordDensity: densities.slice(0, 12),
     detectedKeywords: resumeSkills.filter((skill) => jobSkills.includes(skill)),
+    formattingIssues:
+      formattingScore < 70
+        ? ["Add clearer standard sections such as Summary, Skills, Experience, Projects, and Education."]
+        : [],
     rejectionReasons,
+    improvementTips: buildImprovementTips(missingKeywords, evidenceScore, formattingScore),
     verdict:
       passProbability >= 80
         ? "Likely ATS pass"
@@ -58,6 +65,47 @@ const simulateAts = (resume) => {
           : "Likely filtered before human review"
   };
 };
+
+const generateAtsSimulation = async (resume) => {
+  const fallback = simulateAts(resume);
+  const result = await generateGeminiJson({
+    fallback,
+    temperature: 0.2,
+    prompt: JSON.stringify({
+      instruction:
+        "Simulate how an ATS would screen this resume against the job description. Return JSON only with atsScore, missingKeywords, formattingIssues, passProbability, rejectionReasons, improvementTips, and verdict. Scores must be 0-100.",
+      fallback,
+      resumeExcerpt: String(resume.text || "").slice(0, 6000),
+      jobDescription: String(resume.jobDescription || "").slice(0, 5000)
+    })
+  });
+
+  return normalizeAtsResult(result, fallback);
+};
+
+const normalizeAtsResult = (result, fallback) => {
+  const passProbability = clamp(Number(result.passProbability ?? result.atsScore ?? fallback.passProbability));
+  return {
+    ...fallback,
+    atsScore: passProbability,
+    passProbability,
+    atsPassProbability: passProbability,
+    missingKeywords: normalizeList(result.missingKeywords, fallback.missingKeywords),
+    formattingIssues: normalizeList(result.formattingIssues, fallback.formattingIssues),
+    rejectionReasons: normalizeList(result.rejectionReasons, fallback.rejectionReasons),
+    improvementTips: normalizeList(result.improvementTips, fallback.improvementTips),
+    verdict: typeof result.verdict === "string" && result.verdict.trim() ? result.verdict.trim() : fallback.verdict
+  };
+};
+
+const normalizeList = (value, fallback) =>
+  Array.isArray(value) ? value.filter(Boolean).map(String).slice(0, 10) : fallback;
+
+const buildImprovementTips = (missingKeywords, evidenceScore, formattingScore) => [
+  ...missingKeywords.slice(0, 4).map((skill) => `Add truthful, metric-backed evidence for ${skill}.`),
+  evidenceScore < 70 ? "Rewrite bullets to include measurable impact, scale, or efficiency gains." : null,
+  formattingScore < 70 ? "Use conventional headings and avoid dense tables or graphics for ATS parsing." : null
+].filter(Boolean).slice(0, 6);
 
 const scoreFormatting = (text) => {
   const sectionHits = ["experience", "projects", "skills", "education", "summary"].filter((word) =>
@@ -74,4 +122,4 @@ const scoreEvidence = (text) => {
   return clamp(38 + metricHits * 7 + actionHits * 6);
 };
 
-module.exports = { simulateAts, keywordDensity };
+module.exports = { generateAtsSimulation, simulateAts, keywordDensity };

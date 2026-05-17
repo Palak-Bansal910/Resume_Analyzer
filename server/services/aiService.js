@@ -1,7 +1,7 @@
 const fs = require("fs");
 const path = require("path");
-const { GoogleGenerativeAI } = require("@google/generative-ai");
 const { normalizeText } = require("./documentParserService");
+const { generateGeminiJson } = require("./geminiService");
 
 const skillsPath = path.join(__dirname, "..", "..", "data", "skills_dataset.csv");
 const weightsPath = path.join(__dirname, "..", "..", "data", "skill_weights.json");
@@ -18,10 +18,6 @@ const knownSkills = Array.from(
       .map((skill) => normalizeText(skill))
   )
 );
-
-const gemini = process.env.GEMINI_API_KEY
-  ? new GoogleGenerativeAI(process.env.GEMINI_API_KEY)
-  : null;
 
 const analyzeResume = async ({ resumeText, jobDescription }) => {
   const cleanResume = normalizeText(resumeText);
@@ -177,50 +173,28 @@ const buildSuggestions = ({ score, missingSkills, keywords, resumeSkills }) => {
 };
 
 const getGeminiImprovements = async (payload) => {
-  if (!gemini) return [];
+  const json = await generateGeminiJson({
+    fallback: { improvements: [] },
+    temperature: 0.2,
+    prompt: JSON.stringify({
+      instruction:
+        "You are a concise resume optimization expert. Return JSON only with an improvements array of 3 to 5 specific strings.",
+      score: payload.score,
+      resumeSkills: payload.resumeSkills,
+      jobSkills: payload.jobSkills,
+      missingSkills: payload.missingSkills,
+      resumeExcerpt: payload.resumeText.slice(0, 5000),
+      jobDescription: payload.jobDescription.slice(0, 5000)
+    })
+  });
 
-  try {
-    const model = gemini.getGenerativeModel({
-      model: process.env.GEMINI_MODEL || "gemini-1.5-flash",
-      generationConfig: {
-        temperature: 0.2,
-        responseMimeType: "application/json"
-      }
-    });
-
-    const result = await model.generateContent(
-      JSON.stringify({
-        instruction:
-          "You are a concise resume optimization expert. Return JSON only with an improvements array of 3 to 5 specific strings.",
-        score: payload.score,
-        resumeSkills: payload.resumeSkills,
-        jobSkills: payload.jobSkills,
-        missingSkills: payload.missingSkills,
-        resumeExcerpt: payload.resumeText.slice(0, 5000),
-        jobDescription: payload.jobDescription.slice(0, 5000)
-      })
-    );
-
-    const text = result.response.text();
-    const json = JSON.parse(stripJsonFence(text));
-    return Array.isArray(json.improvements)
-      ? json.improvements.filter(Boolean).slice(0, 5)
-      : [];
-  } catch (error) {
-    console.warn("Gemini suggestions skipped:", error.message);
-    return [];
-  }
+  return Array.isArray(json.improvements)
+    ? json.improvements.filter(Boolean).slice(0, 5)
+    : [];
 };
 
 const escapeRegExp = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const round = (value) => Math.round(value * 100) / 100;
-const stripJsonFence = (value) =>
-  String(value || "")
-    .trim()
-    .replace(/^```json\s*/i, "")
-    .replace(/^```\s*/i, "")
-    .replace(/\s*```$/i, "");
-
 const STOP_WORDS = new Set([
   "the",
   "and",

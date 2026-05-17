@@ -4,7 +4,7 @@ const asyncHandler = require("../utils/asyncHandler");
 const validate = require("../utils/validation");
 const { buildCareerDna } = require("../ai_engines/dnaAnalyzer");
 const { predictCareer } = require("../ai_engines/careerPredictor");
-const { simulateAts } = require("../ai_engines/atsEngine");
+const { generateAtsSimulation } = require("../ai_engines/atsEngine");
 const { analyzePersonas } = require("../ai_engines/personaAnalyzer");
 const { evolveSkill } = require("../ai_engines/skillEvolution");
 const { createInterview, evaluateAnswer } = require("../ai_engines/interviewEngine");
@@ -52,7 +52,7 @@ const coachValidator = [
 
 const getOverview = asyncHandler(async (req, res) => {
   const resume = await findResume(req);
-  const payload = buildOverview(resume);
+  const payload = await buildOverview(resume);
   await saveInsights(resume, payload);
   await AnalysisHistory.create({
     user: resume.user?.toString?.() || resume.userId,
@@ -83,7 +83,7 @@ const getCareerDna = asyncHandler(async (req, res) => {
 
 const getAts = asyncHandler(async (req, res) => {
   const resume = await findResume(req);
-  const atsSimulation = simulateAts(resume);
+  const atsSimulation = await generateAtsSimulation(resume);
   await saveInsights(resume, { atsSimulation });
   res.json({ atsSimulation });
 });
@@ -180,7 +180,7 @@ const buildFallbackCoachAnswer = (overview, message) => {
 
 const coach = asyncHandler(async (req, res) => {
   const resume = await findResume(req);
-  const overview = buildOverview(resume);
+  const overview = await buildOverview(resume);
 
   const history = await ChatMessage.find({
     resume: resume._id,
@@ -231,7 +231,7 @@ const coach = asyncHandler(async (req, res) => {
 
 const coachStream = asyncHandler(async (req, res) => {
   const resume = await findResume(req);
-  const overview = buildOverview(resume);
+  const overview = await buildOverview(resume);
 
   const history = await ChatMessage.find({
     resume: resume._id,
@@ -292,10 +292,10 @@ const getChatHistory = asyncHandler(async (req, res) => {
   res.json({ messages });
 });
 
-const buildOverview = (resume) => ({
+const buildOverview = async (resume) => ({
   careerDna: buildCareerDna(resume),
   careerPrediction: predictCareer(resume),
-  atsSimulation: simulateAts(resume),
+  atsSimulation: await generateAtsSimulation(resume),
   personaAnalysis: analyzePersonas(resume),
   recruiterScan: simulateRecruiterScan(resume),
   careerMap: buildCareerMap(resume)

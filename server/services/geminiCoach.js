@@ -32,11 +32,16 @@ const coachReply = async ({ resume, overview, message, history }) => {
     content: row.content
   }));
 
-  return craftAssistantAnswer({
-    system: buildSystemPrompt(resume, overview),
-    history: historyMessages,
-    message
-  });
+  try {
+    return await craftAssistantAnswer({
+      system: buildSystemPrompt(resume, overview),
+      history: historyMessages,
+      message
+    });
+  } catch (error) {
+    console.warn("Gemini coach skipped:", error.message);
+    return null;
+  }
 };
 
 const streamCoachReply = async ({ resume, overview, message, history, res, onComplete }) => {
@@ -55,11 +60,18 @@ const streamCoachReply = async ({ resume, overview, message, history, res, onCom
     content: row.content
   }));
 
-  const full = await craftAssistantAnswer({
-    system: buildSystemPrompt(resume, overview),
-    history: historyMessages,
-    message
-  });
+  let full = "";
+  try {
+    full = await craftAssistantAnswer({
+      system: buildSystemPrompt(resume, overview),
+      history: historyMessages,
+      message
+    });
+  } catch (error) {
+    console.warn("Gemini coach stream skipped:", error.message);
+    const topRole = overview?.careerPrediction?.roles?.[0];
+    full = `Gemini is temporarily unavailable, so here is the safest next step from your local analysis: strengthen ${topRole?.nextSkills?.[0] || "your highest-priority missing skill"} with one measurable resume bullet tied to ${topRole?.role || "the target role"}.`;
+  }
 
   res.write(`data: ${JSON.stringify({ token: full, done: true, full })}\n\n`);
   if (typeof onComplete === "function") {
