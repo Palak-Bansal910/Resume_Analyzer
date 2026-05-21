@@ -5,12 +5,12 @@ import api from "../../services/api";
 const SUGGESTED = ["Why is my score low?", "What should I learn next?", "How do I pass the recruiter scan?"];
 
 async function postCoachStream(resumeId, message, onToken) {
-  const token = localStorage.getItem("token");
   const res = await fetch(`/api/intelligence/${resumeId}/coach/stream`, {
     method: "POST",
     headers: {
-      "Content-Type": "application/json",
-      ...(token ? { Authorization: `Bearer ${token}` } : {})
+      "Content-Type": "application/json"
+      // AUTH TEMPORARILY DISABLED:
+      // ...(token ? { Authorization: `Bearer ${token}` } : {})
     },
     body: JSON.stringify({ message })
   });

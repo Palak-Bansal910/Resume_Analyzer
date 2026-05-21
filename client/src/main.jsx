@@ -6,9 +6,10 @@ import ErrorBoundary from "./components/ErrorBoundary.jsx";
 import { AuthProvider } from "./context/AuthContext.jsx";
 import CareerIntelligence from "./pages/CareerIntelligence.jsx";
 import Dashboard from "./pages/Dashboard.jsx";
-import Login from "./pages/Login.jsx";
+// AUTH TEMPORARILY DISABLED:
+// import Login from "./pages/Login.jsx";
 import Results from "./pages/Results.jsx";
-import Signup from "./pages/Signup.jsx";
+// import Signup from "./pages/Signup.jsx";
 import UploadResume from "./pages/UploadResume.jsx";
 import "./styles.css";
 
@@ -18,8 +19,11 @@ const router = createBrowserRouter([
     element: <App />,
     children: [
       { index: true, element: <Navigate to="/dashboard" replace /> },
-      { path: "login", element: <Login /> },
-      { path: "signup", element: <Signup /> },
+      // AUTH TEMPORARILY DISABLED:
+      // { path: "login", element: <Login /> },
+      // { path: "signup", element: <Signup /> },
+      { path: "login", element: <Navigate to="/dashboard" replace /> },
+      { path: "signup", element: <Navigate to="/dashboard" replace /> },
       { path: "dashboard", element: <Dashboard /> },
       { path: "upload", element: <UploadResume /> },
       { path: "results/:id", element: <Results /> },

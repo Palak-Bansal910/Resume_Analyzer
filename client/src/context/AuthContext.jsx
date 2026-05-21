@@ -1,38 +1,38 @@
 import { createContext, useContext, useMemo, useState } from "react";
-import api from "../services/api";
+// AUTH TEMPORARILY DISABLED:
+// Keep API-backed auth code commented for restoration. Demo mode provides a
+// stable local user and treats the app as authenticated without tokens.
+// import api from "../services/api";
 
 const AuthContext = createContext(null);
+const DEMO_USER = {
+  id: "000000000000000000000001",
+  name: "Demo User",
+  email: "demo@resume-analyzer.local",
+  careerLevel: "Beginner",
+  xp: 0,
+  badges: []
+};
 
 export function AuthProvider({ children }) {
-  const [token, setToken] = useState(() => localStorage.getItem("token"));
   const [user, setUser] = useState(readStoredUser);
-
-  const authenticate = async (path, payload) => {
-    const { data } = await api.post(path, payload);
-    localStorage.setItem("token", data.token);
-    localStorage.setItem("user", JSON.stringify(data.user));
-    setToken(data.token);
-    setUser(data.user);
-    return data.user;
-  };
 
   const logout = () => {
     localStorage.removeItem("token");
     localStorage.removeItem("user");
-    setToken(null);
-    setUser(null);
+    setUser(DEMO_USER);
   };
 
   const value = useMemo(
     () => ({
-      token,
+      token: null,
       user,
-      isAuthenticated: Boolean(token),
-      login: (payload) => authenticate("/auth/login", payload),
-      signup: (payload) => authenticate("/auth/signup", payload),
+      isAuthenticated: true,
+      login: async () => user,
+      signup: async () => user,
       logout
     }),
-    [token, user]
+    [user]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
@@ -43,17 +43,37 @@ export function useAuth() {
 }
 
 function readStoredUser() {
+  localStorage.removeItem("token");
   const stored = localStorage.getItem("user");
-  if (!stored) return null;
+  if (!stored) {
+    localStorage.setItem("user", JSON.stringify(DEMO_USER));
+    return DEMO_USER;
+  }
 
   try {
-    return JSON.parse(stored);
+    return { ...DEMO_USER, ...JSON.parse(stored) };
   } catch (_error) {
     localStorage.removeItem("user");
     localStorage.removeItem("token");
-    return null;
+    localStorage.setItem("user", JSON.stringify(DEMO_USER));
+    return DEMO_USER;
   }
 }
+
+/*
+Original API-backed auth flow:
+
+const [token, setToken] = useState(() => localStorage.getItem("token"));
+
+const authenticate = async (path, payload) => {
+  const { data } = await api.post(path, payload);
+  localStorage.setItem("token", data.token);
+  localStorage.setItem("user", JSON.stringify(data.user));
+  setToken(data.token);
+  setUser(data.user);
+  return data.user;
+};
+*/
 
 export function getApiErrorMessage(error, fallback = "Something went wrong") {
   const data = error.response?.data;

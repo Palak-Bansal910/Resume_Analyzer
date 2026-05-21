@@ -19,7 +19,7 @@ export default class ErrorBoundary extends Component {
     localStorage.removeItem("token");
     localStorage.removeItem("user");
     this.setState({ error: null });
-    window.location.href = "/login";
+    window.location.href = "/dashboard";
   };
 
   render() {
@@ -33,7 +33,7 @@ export default class ErrorBoundary extends Component {
           </div>
           <h1 className="mt-4 text-2xl font-bold">Something broke in the app</h1>
           <p className="mt-2 text-sm text-ink/60 dark:text-white/60">
-            I cleared the local session and sent you back to login. The server is still running.
+            I reset the local demo session and sent you back to the dashboard. The server is still running.
           </p>
           <button className="btn-primary mt-5" type="button" onClick={this.reset}>
             <RotateCcw size={18} />
