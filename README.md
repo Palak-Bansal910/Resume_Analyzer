@@ -41,7 +41,6 @@ Resume_Analyzer/
 4. **Run API + client**
 
    ```bash
-   cd ..
    npm run dev
    ```
 

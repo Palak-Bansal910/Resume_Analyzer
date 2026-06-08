@@ -3,10 +3,11 @@ import { useCallback, useEffect, useState } from "react";
 import api from "../../services/api";
 
 const SUGGESTED = ["Why is my score low?", "What should I learn next?", "How do I pass the recruiter scan?"];
+const API_BASE_URL = import.meta.env.VITE_API_URL || "/api";
 
 async function postCoachStream(resumeId, message, onToken) {
   const token = localStorage.getItem("token");
-  const res = await fetch(`/api/intelligence/${resumeId}/coach/stream`, {
+  const res = await fetch(`${API_BASE_URL}/intelligence/${resumeId}/coach/stream`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
@@ -16,6 +17,11 @@ async function postCoachStream(resumeId, message, onToken) {
   });
 
   if (!res.ok || !res.body) {
+    if (res.status === 401) {
+      localStorage.removeItem("token");
+      localStorage.removeItem("user");
+      window.dispatchEvent(new Event("auth:unauthorized"));
+    }
     throw new Error("stream_failed");
   }
 
