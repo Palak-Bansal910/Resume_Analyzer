@@ -1,25 +1,20 @@
 import { Moon, Sun, UploadCloud } from "lucide-react";
 import { useEffect, useState } from "react";
-import { Link, Outlet, useNavigate } from "react-router-dom";
+import { Link, Outlet, useLocation, useNavigate } from "react-router-dom";
 import AnimatedBackground from "./components/AnimatedBackground";
 import { useAuth } from "./context/AuthContext";
 
 export default function App() {
   const { isAuthenticated, logout, user } = useAuth();
+  const location = useLocation();
   const navigate = useNavigate();
   const [dark, setDark] = useState(() => localStorage.getItem("theme") === "dark");
-  // AUTH TEMPORARILY DISABLED:
-  // const publicPage = ["/login", "/signup"].includes(location.pathname);
+  const publicPage = ["/login", "/signup"].includes(location.pathname);
 
   useEffect(() => {
     document.documentElement.classList.toggle("dark", dark);
     localStorage.setItem("theme", dark ? "dark" : "light");
   }, [dark]);
-
-  // AUTH TEMPORARILY DISABLED:
-  // if (!isAuthenticated && !publicPage) {
-  //   return <Navigate to="/login" replace state={{ from: location.pathname }} />;
-  // }
 
   return (
     <div className="relative min-h-screen text-ink dark:text-white">
@@ -59,7 +54,7 @@ export default function App() {
                 type="button"
                 onClick={() => {
                   logout();
-                  navigate("/dashboard");
+                  navigate("/login");
                 }}
               >
                 Logout
@@ -70,7 +65,7 @@ export default function App() {
       </header>
 
       <main className="relative z-10 mx-auto max-w-6xl px-4 py-8">
-        {isAuthenticated && user && (
+        {isAuthenticated && user && !publicPage && (
           <p className="mb-5 text-sm text-ink/60 dark:text-white/60">Welcome back, {user.name}</p>
         )}
         <Outlet />

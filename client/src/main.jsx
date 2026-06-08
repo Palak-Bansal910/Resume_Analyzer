@@ -1,17 +1,38 @@
 import React from "react";
 import ReactDOM from "react-dom/client";
-import { Navigate, RouterProvider, createBrowserRouter } from "react-router-dom";
+import { Navigate, RouterProvider, createBrowserRouter, useLocation } from "react-router-dom";
 import App from "./App.jsx";
 import ErrorBoundary from "./components/ErrorBoundary.jsx";
-import { AuthProvider } from "./context/AuthContext.jsx";
+import { AuthProvider, useAuth } from "./context/AuthContext.jsx";
 import CareerIntelligence from "./pages/CareerIntelligence.jsx";
 import Dashboard from "./pages/Dashboard.jsx";
-// AUTH TEMPORARILY DISABLED:
-// import Login from "./pages/Login.jsx";
+import Login from "./pages/Login.jsx";
 import Results from "./pages/Results.jsx";
-// import Signup from "./pages/Signup.jsx";
+import Signup from "./pages/Signup.jsx";
 import UploadResume from "./pages/UploadResume.jsx";
 import "./styles.css";
+
+function RequireAuth({ children }) {
+  const { isAuthenticated } = useAuth();
+  const location = useLocation();
+
+  if (!isAuthenticated) {
+    return <Navigate to="/login" replace state={{ from: location.pathname }} />;
+  }
+
+  return children;
+}
+
+function PublicOnly({ children }) {
+  const { isAuthenticated } = useAuth();
+  const location = useLocation();
+
+  if (isAuthenticated) {
+    return <Navigate to={location.state?.from || "/dashboard"} replace />;
+  }
+
+  return children;
+}
 
 const router = createBrowserRouter([
   {
@@ -19,15 +40,12 @@ const router = createBrowserRouter([
     element: <App />,
     children: [
       { index: true, element: <Navigate to="/dashboard" replace /> },
-      // AUTH TEMPORARILY DISABLED:
-      // { path: "login", element: <Login /> },
-      // { path: "signup", element: <Signup /> },
-      { path: "login", element: <Navigate to="/dashboard" replace /> },
-      { path: "signup", element: <Navigate to="/dashboard" replace /> },
-      { path: "dashboard", element: <Dashboard /> },
-      { path: "upload", element: <UploadResume /> },
-      { path: "results/:id", element: <Results /> },
-      { path: "intelligence/:id", element: <CareerIntelligence /> }
+      { path: "login", element: <PublicOnly><Login /></PublicOnly> },
+      { path: "signup", element: <PublicOnly><Signup /></PublicOnly> },
+      { path: "dashboard", element: <RequireAuth><Dashboard /></RequireAuth> },
+      { path: "upload", element: <RequireAuth><UploadResume /></RequireAuth> },
+      { path: "results/:id", element: <RequireAuth><Results /></RequireAuth> },
+      { path: "intelligence/:id", element: <RequireAuth><CareerIntelligence /></RequireAuth> }
     ]
   }
 ]);
