@@ -9,11 +9,7 @@ const helmet = require("helmet");
 const rateLimit = require("express-rate-limit");
 
 const { connectMongo, mongoose } = require("./lib/mongo");
-// AUTH TEMPORARILY DISABLED:
-// Keep the auth route module available for restoration, but do not require it
-// during demo mode. Requiring authRoutes loads authController -> bcrypt, which
-// can crash startup when auth dependencies are not installed/built correctly.
-// const authRoutes = require("./routes/authRoutes");
+const authRoutes = require("./routes/authRoutes");
 const intelligenceRoutes = require("./routes/intelligenceRoutes");
 const userRoutes = require("./routes/userRoutes");
 const resumeRoutes = require("./routes/resumeRoutes");
@@ -87,13 +83,7 @@ app.use("/api", (_req, res, next) => {
   });
 });
 
-// AUTH TEMPORARILY DISABLED:
-// app.use("/api/auth", authRoutes);
-app.use("/api/auth", (_req, res) => {
-  res.status(503).json({
-    message: "Authentication is temporarily disabled. The app is running with a demo user."
-  });
-});
+app.use("/api/auth", authRoutes);
 app.use("/api/user", userRoutes);
 app.use("/api/resume", resumeRoutes);
 app.use("/api/intelligence", intelligenceRoutes);

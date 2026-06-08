@@ -1,33 +1,6 @@
-// AUTH TEMPORARILY DISABLED:
-// The original JWT/Mongo user lookup is commented below for easy restoration.
-// Demo mode bypasses token verification and injects one stable mock user so
-// protected routes can keep using req.user without auth dependencies.
-//
-// const jwt = require("jsonwebtoken");
-// const mongoose = require("mongoose");
-// const { User } = require("../models");
-
-const DEMO_USER_ID = "000000000000000000000001";
-const DEMO_USER = {
-  _id: DEMO_USER_ID,
-  id: DEMO_USER_ID,
-  name: "Demo User",
-  email: "demo@resume-analyzer.local",
-  createdAt: new Date("2026-01-01T00:00:00.000Z"),
-  xp: 0,
-  careerLevel: "Beginner",
-  badges: []
-};
-
-const protect = (req, _res, next) => {
-  req.user = DEMO_USER;
-  next();
-};
-
-module.exports = { protect };
-
-/*
-Original auth middleware:
+const jwt = require("jsonwebtoken");
+const mongoose = require("mongoose");
+const { User } = require("../models");
 
 const protect = async (req, res, next) => {
   try {
@@ -36,6 +9,10 @@ const protect = async (req, res, next) => {
 
     if (scheme !== "Bearer" || !token) {
       return res.status(401).json({ message: "Authentication required" });
+    }
+
+    if (!process.env.JWT_SECRET) {
+      return res.status(500).json({ message: "Server authentication is not configured" });
     }
 
     const decoded = jwt.verify(token, process.env.JWT_SECRET);
@@ -58,4 +35,5 @@ const protect = async (req, res, next) => {
     res.status(401).json({ message: "Invalid or expired token" });
   }
 };
-*/
+
+module.exports = { protect };
